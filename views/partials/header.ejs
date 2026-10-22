@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof title !== 'undefined' ? title : 'ระบบแจ้งซ่อม' %></title>
+  <% if (siteFavicon) { %>
+    <link rel="icon" href="/branding/<%= siteFavicon %>" />
+  <% } %>
+  <link rel="stylesheet" href="/style.css" />
+  <script>
+    // Applied before first paint to avoid a flash of the wrong theme.
+    (function () {
+      var pref = <%- JSON.stringify(themePreference || 'auto') %>;
+      var resolved = pref;
+      if (pref === 'auto') {
+        var hour = new Date().getHours();
+        resolved = (hour >= 6 && hour < 18) ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', resolved);
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <% if (siteLogo) { %>
+        <img src="/branding/<%= siteLogo %>" alt="โลโก้" class="brand-logo" />
+      <% } else { %>
+        🔧 <%= shopName || 'ระบบแจ้งซ่อมสินค้า' %>
+      <% } %>
+    </a>
+    <nav>
+      <a href="/track">ติดตามสถานะ (Tracking)</a>
+      <% if (currentUser) { %>
+        <a href="/dashboard"><%= (currentUser.role === 'staff' || currentUser.role === 'admin') ? 'คิวงาน' : 'รายการของฉัน' %></a>
+        <% if (currentUser.role === 'staff' || currentUser.role === 'admin') { %>
+          <a href="/reports">รายงาน</a>
+        <% } %>
+        <a href="/repair/new">แจ้งซ่อมใหม่</a>
+        <a href="/profile">ตั้งค่า</a>
+        <% if (currentUser.role === 'admin') { %>
+          <a href="/admin/settings">ตั้งค่าระบบ</a>
+        <% } %>
+        <span class="who">สวัสดี, <%= currentUser.first_name %></span>
+        <form action="/logout" method="POST" class="inline-form">
+          <button type="submit" class="link-btn">ออกจากระบบ</button>
+        </form>
+      <% } else { %>
+        <a href="/login">เข้าสู่ระบบ</a>
+        <a href="/register" class="cta">สมัครสมาชิก</a>
+      <% } %>
+
+      <form action="/theme" method="POST" class="theme-form">
+        <select name="theme" onchange="this.form.submit()" aria-label="เลือกธีม">
+          <option value="light" <%= themePreference === 'light' ? 'selected' : '' %>>☀️ Light</option>
+          <option value="dark" <%= themePreference === 'dark' ? 'selected' : '' %>>🌙 Dark</option>
+          <option value="auto" <%= themePreference === 'auto' ? 'selected' : '' %>>🕒 Automatic</option>
+        </select>
+      </form>
+    </nav>
+  </header>
+  <main class="container <%= typeof wideLayout !== 'undefined' && wideLayout ? 'container-wide' : '' %>">

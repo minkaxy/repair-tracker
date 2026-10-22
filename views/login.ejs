@@ -1,0 +1,21 @@
+<%- include('partials/header', { title: 'เข้าสู่ระบบ' }) %>
+
+<section class="form-page">
+  <h1>เข้าสู่ระบบ</h1>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <form method="POST" action="/login" class="card-form">
+    <label>อีเมล
+      <input type="email" name="email" value="<%= email || '' %>" required />
+    </label>
+    <label>รหัสผ่าน
+      <input type="password" name="password" required />
+    </label>
+    <button type="submit" class="btn btn-primary">เข้าสู่ระบบ</button>
+
+  </form>
+  <p>ไม่ได้รับอีเมลยืนยัน หรือเคยสมัครแล้วแต่ยังเข้าใช้งานไม่ได้?</p>
+  <a class="btn btn-outline" href="/email/resend?email=<%= encodeURIComponent(email || '') %>">ส่ง E-mail ยืนยันตัวตนใหม่</a>
+  <p>ยังไม่มีบัญชี? <a href="/register">สมัครสมาชิก</a></p>
+</section>
+
+<%- include('partials/footer') %>

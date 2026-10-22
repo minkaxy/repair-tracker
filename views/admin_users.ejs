@@ -1,0 +1,105 @@
+<%- include('partials/header', { title: 'จัดการผู้ใช้' }) %>
+
+<section class="form-page" style="max-width:900px">
+  <h1>จัดการผู้ใช้</h1>
+  <% if (saved === 'created') { %><p class="success">สร้างบัญชีผู้ใช้เรียบร้อยแล้ว</p><% } %>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+
+  <div class="card-form">
+    <h3 style="margin:0">เพิ่มผู้ใช้ใหม่</h3>
+    <form method="POST" action="/admin/users" class="card-form" style="padding:0;border:0;background:none">
+      <div class="grid-2">
+        <label>ชื่อ
+          <input type="text" name="first_name" value="<%= form.first_name || '' %>" required />
+        </label>
+        <label>นามสกุล
+          <input type="text" name="last_name" value="<%= form.last_name || '' %>" required />
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>อีเมล
+          <input type="email" name="email" value="<%= form.email || '' %>" required />
+        </label>
+        <label>เบอร์โทรศัพท์
+          <input type="tel" name="phone" value="<%= form.phone || '' %>" required />
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>รหัสผ่าน
+          <input type="password" name="password" minlength="6" required />
+        </label>
+        <label>บทบาท
+          <select name="role">
+            <option value="customer">customer (ลูกค้า)</option>
+            <option value="staff">staff (ทีมงาน)</option>
+            <option value="admin">admin (หัวหน้างาน)</option>
+          </select>
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary">สร้างบัญชี</button>
+    </form>
+  </div>
+
+  <p class="hint">แอดมินรับเงินได้ทุกงาน พนักงานต้องเปิดสิทธิ์ก่อน และรับเงินได้เฉพาะงานที่ตนรับผิดชอบ การเปลี่ยนสิทธิ์มีผลทันที</p>
+  <h3 class="section-title">ผู้ใช้ทั้งหมด (<%= users.length %>)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ชื่อ-นามสกุล</th>
+          <th>อีเมล</th>
+          <th>เบอร์โทร</th>
+          <th>บทบาท</th>
+          <th>สิทธิ์รับเงิน</th>
+          <th>สมัครเมื่อ</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% users.forEach(u => { %>
+          <tr>
+            <td><%= u.first_name %> <%= u.last_name %></td>
+            <td><%= u.email %></td>
+            <td><%= u.phone %></td>
+            <td>
+              <% if (u.id === currentUser.id) { %>
+                <span class="badge badge-received"><%= u.role %> (คุณ)</span>
+              <% } else { %>
+                <form method="POST" action="/admin/users/<%= u.id %>/role" class="inline-form">
+                  <select name="role" onchange="this.form.submit()">
+                    <option value="customer" <%= u.role === 'customer' ? 'selected' : '' %>>customer</option>
+                    <option value="staff" <%= u.role === 'staff' ? 'selected' : '' %>>staff</option>
+                    <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>admin</option>
+                  </select>
+                </form>
+              <% } %>
+            </td>
+            <td>
+              <% if (u.role === 'admin') { %>รับเงินได้ทุกงาน
+              <% } else if (u.role === 'staff') { %>
+                <form method="POST" action="/admin/users/<%= u.id %>/payment-permission" class="inline-form">
+                  <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+                  <label><input type="checkbox" name="can_receive_payment" value="1" <%= u.can_receive_payment ? 'checked' : '' %> /> อนุญาตรับเงิน</label>
+                  <button type="submit" class="btn btn-outline">บันทึกสิทธิ์</button>
+                </form>
+              <% } else { %>ไม่มีสิทธิ์<% } %>
+            </td>
+            <td><%= u.created_at %></td>
+            <td>
+              <% if (u.id !== currentUser.id) { %>
+                <form method="POST" action="/admin/users/<%= u.id %>/delete" class="inline-form" onsubmit="return confirm('ยืนยันลบผู้ใช้นี้?');">
+                  <button type="submit" class="link-btn danger">ลบ</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">ไม่สามารถลบผู้ใช้ที่มีรายการแจ้งซ่อมเป็นเจ้าของหรือรับผิดชอบอยู่ได้ — เปลี่ยนบทบาทแทนการลบ หรือย้ายงานให้คนอื่นก่อน</p>
+
+  <p class="back-link"><a href="/admin/settings">&larr; กลับไปหน้าตั้งค่าระบบ</a></p>
+</section>
+
+<%- include('partials/footer') %>

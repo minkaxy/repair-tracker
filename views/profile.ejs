@@ -1,0 +1,73 @@
+<%- include('partials/header', { title: 'ตั้งค่า' }) %>
+<section class="settings-page">
+<h1>ตั้งค่า</h1>
+<% if(saved) { %><p class="success">บันทึกข้อมูลเรียบร้อยแล้ว</p><% } %>
+<% if(error) { %><p class="error"><%= error %></p><% } %>
+<div class="settings-layout">
+<nav aria-label="หมวดตั้งค่าส่วนตัว" class="settings-nav">
+<% [['contact','ข้อมูลติดต่อเริ่มต้น'],['shipping','ข้อมูลส่งกลับเริ่มต้น'],['line','การแจ้งเตือน LINE'],['account','บัญชีและธีม']].forEach(([key,label])=>{ %>
+<a href="#<%= key %>" class="settings-nav-item" data-profile-tab="<%= key %>"><%= label %></a>
+<% }) %>
+</nav>
+<div class="settings-content">
+<section data-profile-section="contact">
+<h2>ข้อมูลติดต่อเริ่มต้น</h2><p class="hint">สำหรับกรอกใบแจ้งซ่อม ไม่เปลี่ยนชื่อบัญชีหรือข้อมูลในงานซ่อมเก่า</p>
+<form method="POST" action="/profile#contact" class="card-form">
+<input type="hidden" name="section" value="contact" /><input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+<div class="grid-2"><label>ชื่อ<input name="first_name" value="<%= defaults.first_name %>" required /></label><label>นามสกุล<input name="last_name" value="<%= defaults.last_name %>" required /></label></div>
+<label>เบอร์โทร<input type="tel" name="phone" value="<%= defaults.phone %>" required /></label>
+<label>ที่อยู่ติดต่อ<textarea name="address" rows="3" required><%= defaults.address %></textarea></label>
+<%- include('partials/social_fields',{socialForm:defaults}) %>
+<button class="btn btn-primary">บันทึกข้อมูลติดต่อ</button>
+</form></section>
+<section data-profile-section="shipping">
+<h2>ข้อมูลส่งกลับเริ่มต้น</h2>
+<form method="POST" action="/profile#shipping" class="card-form">
+<input type="hidden" name="section" value="shipping" /><input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+<label>ข้อมูลผู้รับและที่อยู่ส่งกลับ<textarea name="return_address" rows="5" placeholder="ชื่อผู้รับ เบอร์โทร บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"><%= defaults.return_address %></textarea></label>
+<label>วิธีรับสินค้าคืน<select name="return_shipping_method"><option value="standard" <%= defaults.return_shipping_method==='standard'?'selected':'' %>>ส่งถึงที่อยู่</option><option value="dropoff" <%= defaults.return_shipping_method==='dropoff'?'selected':'' %>>Drop Off / รับที่จุดรับพัสดุ</option></select></label>
+<label>ขนส่งสำหรับ Drop Off<select name="return_preferred_dropoff_carrier"><option value="">ไม่ระบุ</option><% CARRIERS.forEach(c=>{ %><option value="<%= c %>" <%= defaults.return_preferred_dropoff_carrier===c?'selected':'' %>><%= c %></option><% }) %></select></label>
+<p class="hint">ขนส่งที่เลือกใช้เฉพาะเมื่อเลือกรับแบบ Drop Off เอกสารใบปะหน้าต้องแนบแยกในแต่ละงาน</p>
+<button class="btn btn-primary">บันทึกข้อมูลส่งกลับ</button>
+</form></section>
+<section data-profile-section="line"><h2>การแจ้งเตือน LINE</h2>
+<%- include('partials/line_oa') %>
+<form method="POST" action="/profile#line" class="card-form"><input type="hidden" name="section" value="line" /><input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+    <div class="hint">
+      <p><strong>วิธีรับ LINE User ID ของคุณ</strong></p>
+      <ol>
+        <li>เพิ่มเพื่อนบัญชี LINE Official Account ของร้าน หากไม่ทราบบัญชีให้สอบถามร้านก่อน</li>
+        <li>เปิดแชทส่วนตัวกับบัญชีร้าน แล้วพิมพ์ “ขอ User ID” หรือกดปุ่ม “ขอ User ID” เพื่อรับรหัสอีกครั้ง ระบบจะส่งรหัสอัตโนมัติเฉพาะครั้งแรกที่ทัก</li>
+        <li>ระบบจะตอบกลับรหัสขึ้นต้นด้วย U ตามด้วยตัวเลข/ตัวอักษร a–f อีก 32 ตัว คัดลอกเฉพาะรหัสทั้งหมดมาวางในช่องด้านล่าง แล้วกดบันทึก</li>
+      </ol>
+      <p>ใช้รหัสของตัวคุณเอง ไม่ใช่ชื่อแสดงผล, LINE ID สำหรับค้นหาเพื่อน หรือ @ID ของร้าน ระบบนี้ไม่ตอบรหัสในกลุ่ม และต้องให้ Admin ตั้งค่า webhook/Token ของร้านเรียบร้อยก่อน</p>
+      <p>หากไม่มีข้อความตอบกลับ ให้ติดต่อ Admin ตรวจ Use webhook และผลตอบกลับล่าสุด ไม่ต้องส่งรหัสผ่านหรือ Channel Access Token ให้ผู้อื่น</p>
+    </div>
+    <label>LINE User ID
+      <input type="text" name="line_user_id" value="<%= user.line_user_id || '' %>" placeholder="เช่น U4af4980629..." />
+    </label>
+
+<button class="btn btn-primary">บันทึก LINE User ID</button></form></section>
+<section data-profile-section="account"><h2>บัญชีและธีม</h2><div class="card-form"><p>ชื่อบัญชี: <%= user.first_name %> <%= user.last_name %></p><p>E-mail รับแจ้งเตือน: <%= user.email %></p></div>
+<form method="POST" action="/profile#account" class="card-form">
+<input type="hidden" name="section" value="account" /><input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+<p>สถานะ E-mail: <strong><%= user.email_verified_for===user.email && user.email_verified_at?'ยืนยันแล้ว':'ยังไม่ได้ยืนยัน' %></strong></p>
+<% if(user.pending_email) { %><p>รอยืนยัน: <strong><%= user.pending_email %></strong> — ตรวจกล่องจดหมายและสแปม อีเมลเดิมยังใช้งานได้จนกว่าจะยืนยันใหม่</p><button name="action" value="cancel_email" formnovalidate class="btn btn-outline">ยกเลิกคำขอยืนยัน</button><% } %>
+<div class="grid-2"><label>ชื่อบัญชี<input name="first_name" value="<%= user.first_name %>" required /></label><label>นามสกุล<input name="last_name" value="<%= user.last_name %>" required /></label></div>
+<label>E-mail<input type="email" name="email" value="<%= user.pending_email || user.email %>" required /></label>
+<label>Confirm E-mail<input type="email" name="confirm_email" value="<%= user.pending_email || user.email %>" required /></label>
+<label>รหัสผ่านปัจจุบัน<input type="password" name="current_password" autocomplete="current-password" required /></label>
+<p class="hint">เปลี่ยนอีเมลต้องยืนยันผ่านลิงก์อายุ 30 นาที ใช้ได้ครั้งเดียว ก่อนยืนยันยังใช้อีเมลเดิมเข้าสู่ระบบและรับแจ้งเตือน การแก้ชื่อไม่เปลี่ยนข้อมูลติดต่อเริ่มต้นที่บันทึกไว้หรืองานเก่า</p>
+<button name="action" value="save" class="btn btn-primary">บันทึกบัญชี / ส่งยืนยันอีเมลใหม่</button><button name="action" value="verify_email" class="btn btn-outline">ส่ง E-mail ยืนยันตัวตนใหม่</button>
+</form>
+<form method="POST" action="/theme" class="card-form"><label>ธีม<select name="theme"><% [['auto','อัตโนมัติ'],['light','สว่าง'],['dark','มืด']].forEach(([key,label])=>{ %><option value="<%= key %>" <%= themePreference===key?'selected':'' %>><%= label %></option><% }) %></select></label><button class="btn btn-primary">บันทึกธีม</button></form></section>
+</div></div></section>
+<script>
+(function(){
+ const tabs=document.querySelectorAll('[data-profile-tab]'),sections=document.querySelectorAll('[data-profile-section]');
+ function show(key){if(!Array.from(sections).some(s=>s.dataset.profileSection===key))key='contact';sections.forEach(s=>s.hidden=s.dataset.profileSection!==key);tabs.forEach(t=>{t.classList.toggle('active',t.dataset.profileTab===key);t.setAttribute('aria-current',t.dataset.profileTab===key?'page':'false');});}
+ window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+ show(location.hash.slice(1)||<%- JSON.stringify(section) %>);
+})();
+</script>
+<%- include('partials/footer') %>

@@ -1,0 +1,66 @@
+<%- include('partials/header', { title: 'สำรองข้อมูล' }) %>
+
+<section class="form-page">
+  <h1>สำรองข้อมูล (Database Backup)</h1>
+  <% if (saved) { %><p class="success">สร้างไฟล์สำรอง "<%= saved %>" เรียบร้อยแล้ว</p><% } %>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+
+  <div class="card-form">
+    <h3 style="margin:0">ดาวน์โหลดทันที</h3>
+    <p class="hint">สร้างสำเนาฐานข้อมูลล่าสุดแล้วดาวน์โหลดทันที โดยไม่เก็บสำเนาไว้บนเซิร์ฟเวอร์</p>
+    <a class="btn btn-primary" href="/admin/backup/download-now">⬇️ ดาวน์โหลดฐานข้อมูลตอนนี้</a>
+  </div>
+
+  <div class="card-form">
+    <h3 style="margin:0">สร้างสำเนาสำรองเก็บไว้ในเซิร์ฟเวอร์</h3>
+    <p class="hint">เก็บสำเนาไว้ในโฟลเดอร์ data/backups/ บนเซิร์ฟเวอร์ เพื่อดาวน์โหลดภายหลังหรือกู้คืนเองได้</p>
+    <form method="POST" action="/admin/backup/create" class="inline-form">
+      <button type="submit" class="btn btn-outline">🗄️ สร้างสำเนาสำรองตอนนี้</button>
+    </form>
+  </div>
+
+  <%- include('partials/restore_form') %>
+
+  <h3 class="section-title">สำเนาสำรองที่มีอยู่ (<%= backups.length %>)</h3>
+  <% if (backups.length === 0) { %>
+    <p class="empty">ยังไม่มีสำเนาสำรองที่เก็บไว้ในเซิร์ฟเวอร์</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ชื่อไฟล์</th>
+            <th>ขนาด</th>
+            <th>วันที่สร้าง</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% backups.forEach(b => { %>
+            <tr>
+              <td><%= b.filename %></td>
+              <td><%= (b.size / 1024).toFixed(1) %> KB</td>
+              <td><%= b.createdAt.toLocaleString('th-TH') %></td>
+              <td>
+                <a href="/admin/backup/download/<%= b.filename %>">ดาวน์โหลด</a>
+                &middot;
+                <form method="POST" action="/admin/backup/delete/<%= b.filename %>" class="inline-form" onsubmit="return confirm('ยืนยันลบไฟล์สำรองนี้?');">
+                  <button type="submit" class="link-btn danger">ลบ</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <p class="hint" style="margin-top:16px">
+    💡 คำแนะนำ: หากรันด้วย Docker ควร copy โฟลเดอร์ <code>data/</code> ทั้งหมดไปเก็บไว้ที่อื่นเป็นระยะ
+    (เช่น cron job รายวัน) เพื่อป้องกันข้อมูลสูญหายกรณีเซิร์ฟเวอร์มีปัญหา
+  </p>
+
+  <p class="back-link"><a href="/admin/settings">&larr; กลับไปหน้าตั้งค่าระบบ</a></p>
+</section>
+
+<%- include('partials/footer') %>

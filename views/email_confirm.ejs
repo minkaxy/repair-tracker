@@ -1,0 +1,8 @@
+<%- include('partials/header',{title:'ยืนยัน E-mail'}) %>
+<section class="form-page"><h1>ยืนยัน E-mail</h1>
+<% if(error) { %><p class="error"><%= error %></p><% } %>
+<% if(done) { %><p class="success">ยืนยัน E-mail สำเร็จ สามารถเข้าสู่ระบบด้วยอีเมลที่ยืนยันแล้ว</p><% } %>
+<% if(token) { %><p>กดยืนยันเพื่อเปิดใช้งานบัญชีหรือเปลี่ยนอีเมลตามที่คุณร้องขอ</p><form method="POST" action="/email/confirm"><input type="hidden" name="settings_token" value="<%= restoreToken %>" /><input type="hidden" name="token" value="<%= token %>" /><button class="btn btn-primary">ยืนยัน E-mail</button></form><% } %>
+<% if(!done) { %><p><a class="btn btn-primary" href="/email/resend">ส่ง E-mail ยืนยันตัวตนใหม่</a></p><% } %>
+<p><a href="/login">เข้าสู่ระบบ</a></p><p><a href="/profile#account">กลับตั้งค่าบัญชี</a></p></section>
+<%- include('partials/footer') %>

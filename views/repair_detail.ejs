@@ -1,0 +1,199 @@
+<%- include('partials/header', { title: 'รายละเอียดการแจ้งซ่อม ' + repair.ticket_no }) %>
+
+<% if(repair.is_walk_in) { %><p class="hint">ลูกค้า Walk-in — ไม่มีบัญชีผู้ใช้ ข้อมูลติดต่อเก็บเฉพาะงานนี้ <% if(repair.walk_in_email) { %> · E-Mail: <%= repair.walk_in_email %><% } %></p><% } %>
+<section class="detail-page">
+  <div class="detail-head">
+    <div>
+      <h1>เลข Ticket: <span class="ticket-no big"><%= repair.ticket_no %></span></h1>
+      <span class="badge badge-<%= repair.status %>"><%= STATUS_LABELS[repair.status] %></span>
+      <% var workLabel = formatWorkStatus(repair); %>
+      <% if (workLabel) { %>
+        <span class="badge badge-work-<%= repair.work_status %>"><%= workLabel %></span>
+      <% } %>
+      <% if (repair.customer_approval_status) { %>
+        <span class="badge badge-approval-<%= repair.customer_approval_status %>"><%= APPROVAL_STATUS_LABELS[repair.customer_approval_status] %></span>
+      <% } %>
+      <% if (repair.repair_fee) { %>
+        <span class="badge badge-payment-<%= repair.payment_status %>"><%= PAYMENT_STATUS_LABELS[repair.payment_status] %></span>
+      <% } %>
+    </div>
+    <div class="quick-links">
+      <a class="btn btn-primary" href="/repair/<%= repair.id %>/print-details" target="_blank" rel="noopener">🖨️ พิมพ์รายละเอียดงาน 4×6</a>
+      <a class="btn btn-primary" href="/repair/<%= repair.id %>/label" target="_blank">🖨️ พิมพ์ใบปะหน้า</a>
+      <a class="btn btn-outline" href="/repair/<%= repair.id %>/edit">แก้ไขข้อมูล</a>
+    </div>
+  </div>
+
+  <% if (isTeam) { %>
+    <div class="card-form" style="margin-bottom:20px">
+      <p style="margin:0">
+        <strong>ผู้รับผิดชอบ:</strong>
+        <%= assignee ? (assignee.first_name + ' ' + assignee.last_name) : 'ยังไม่มอบหมาย' %>
+      </p>
+      <% if (!repair.assigned_to) { %>
+        <form method="POST" action="/repair/<%= repair.id %>/assign" class="inline-form">
+          <button type="submit" class="btn btn-outline">รับงานนี้</button>
+        </form>
+      <% } %>
+      <% if (canManage) { %>
+        <div class="quick-links">
+          <a class="btn btn-outline" href="/repair/<%= repair.id %>/work">🛠️ หน้าการทำงาน</a>
+          <a class="btn btn-outline" href="/repair/<%= repair.id %>/report">📝 หน้ารายงานผล</a>
+          <a class="btn btn-outline" href="/repair/<%= repair.id %>/payment">💰 รับเงิน / ชำระเงิน</a>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+
+  <div class="detail-grid">
+    <div class="detail-item"><span>ชื่อ-นามสกุล</span><p><%= repair.first_name %> <%= repair.last_name %></p></div>
+    <div class="detail-item"><span>ช่องทาง Social</span><p><%= socialLabel(repair) %></p></div>
+    <div class="detail-item"><span>เบอร์โทรศัพท์</span><p><%= repair.phone %></p></div>
+    <div class="detail-item full"><span>ที่อยู่ผู้แจ้งซ่อม</span><p><%= repair.address %></p></div>
+    <div class="detail-item full"><span>อาการที่ส่งซ่อม</span><p><%= repair.issue %></p></div>
+    <div class="detail-item full"><span>ที่อยู่สำหรับส่งกลับ</span><p><%= repair.return_address %></p></div>
+    <div class="detail-item">
+      <span>วิธีการรับสินค้าคืนที่ลูกค้าต้องการ</span>
+      <p>
+        <%= repair.return_shipping_method === 'pickup' ? 'รับคืนที่ร้าน' : repair.return_shipping_method === 'dropoff' ? 'Drop Off' : 'ส่งกลับ' %>
+        <%= (repair.return_shipping_method === 'dropoff' && repair.return_preferred_dropoff_carrier) ? ' (' + repair.return_preferred_dropoff_carrier + ')' : '' %>
+      </p>
+    </div>
+
+    <div class="tracking-detail-row">
+    <div class="detail-item">
+      <span>เลข Tracking (ขาส่งเข้ามาซ่อม)</span>
+      <p><%= repair.inbound_tracking_no || 'ยังไม่ระบุ' %></p>
+      <% if (repair.inbound_tracking_status) { %>
+        <p class="tracking-badge-wrap">
+          <span class="badge badge-track-<%= TRACKING_STATUS_BADGE_GROUP[repair.inbound_tracking_status] || 'pending' %>">
+            <%= TRACKING_STATUS_LABELS[repair.inbound_tracking_status] || repair.inbound_tracking_status %>
+          </span>
+        </p>
+        <% if (repair.inbound_tracking_message) { %><p class="tracking-message"><%= repair.inbound_tracking_message %></p><% } %>
+        <% if (repair.inbound_tracking_checked_at) { %><p class="tracking-checked-at">เช็คล่าสุด: <%= repair.inbound_tracking_checked_at %></p><% } %>
+      <% } %>
+    </div>
+    <div class="detail-item"><span>บริษัทขนส่ง (ขาเข้า)</span><p><%= repair.inbound_carrier || 'ยังไม่ระบุ' %></p></div>
+    </div>
+
+    <div class="tracking-detail-row">
+    <div class="detail-item">
+      <span>เลข Tracking (ขาส่งกลับ)</span>
+      <p><%= repair.tracking_no || 'ยังไม่ระบุ' %></p>
+      <% if (repair.outbound_is_dropoff) { %>
+        <p class="tracking-message">📦 ส่งแบบ Drop Off<%= repair.outbound_dropoff_carrier ? ' ที่ ' + repair.outbound_dropoff_carrier : '' %></p>
+      <% } %>
+      <% if (repair.outbound_tracking_status) { %>
+        <p class="tracking-badge-wrap">
+          <span class="badge badge-track-<%= TRACKING_STATUS_BADGE_GROUP[repair.outbound_tracking_status] || 'pending' %>">
+            <%= TRACKING_STATUS_LABELS[repair.outbound_tracking_status] || repair.outbound_tracking_status %>
+          </span>
+        </p>
+        <% if (repair.outbound_tracking_message) { %><p class="tracking-message"><%= repair.outbound_tracking_message %></p><% } %>
+        <% if (repair.outbound_tracking_checked_at) { %><p class="tracking-checked-at">เช็คล่าสุด: <%= repair.outbound_tracking_checked_at %></p><% } %>
+      <% } %>
+      <% if (repair.outbound_tracking_filled_at) { %>
+        <p class="tracking-checked-at">กรอกข้อมูลจัดส่งเมื่อ: <%= repair.outbound_tracking_filled_at %></p>
+      <% } %>
+    </div>
+    <div class="detail-item"><span>บริษัทขนส่ง (ขากลับ)</span><p><%= repair.carrier || 'ยังไม่ระบุ' %></p></div>
+    </div>
+
+    <div class="detail-item"><span>วันที่แจ้ง</span><p><%= repair.created_at %></p></div>
+    <div class="detail-item"><span>อัปเดตล่าสุด</span><p><%= repair.updated_at %></p></div>
+  </div>
+
+  <% if (repair.diagnosis_cause || repair.diagnosis_solution) { %>
+    <h3 class="section-title">ผลการตรวจสอบเบื้องต้นจากเจ้าหน้าที่</h3>
+    <div class="detail-grid">
+      <div class="detail-item full"><span>สาเหตุ</span><p><%= repair.diagnosis_cause || '-' %></p></div>
+      <div class="detail-item full"><span>วิธีแก้ไขที่เสนอ</span><p><%= repair.diagnosis_solution || '-' %></p></div>
+    </div>
+
+    <% if (isOwner && repair.customer_approval_status === 'pending') { %>
+      <div class="card-form" style="margin-top:12px">
+        <p style="margin:0">กรุณายืนยันว่าต้องการให้ดำเนินการซ่อมตามที่เสนอหรือไม่</p>
+        <div class="quick-links">
+          <form method="POST" action="/repair/<%= repair.id %>/approve" class="inline-form">
+            <input type="hidden" name="decision" value="approved" />
+            <button type="submit" class="btn btn-primary">✅ อนุมัติให้ซ่อม</button>
+          </form>
+          <form method="POST" action="/repair/<%= repair.id %>/approve" class="inline-form">
+            <input type="hidden" name="decision" value="rejected" />
+            <button type="submit" class="btn btn-outline">❌ ไม่อนุมัติ</button>
+          </form>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (repair.work_outcome_notes) { %>
+      <div class="detail-grid" style="margin-top:12px">
+        <div class="detail-item full"><span>ผลการดำเนินงาน</span><p><%= repair.work_outcome_notes %></p></div>
+      </div>
+    <% } %>
+  <% } %>
+
+  <% if (repair.report_sent_at) { %>
+    <h3 class="section-title">รายงานผลการซ่อม</h3>
+    <div class="detail-grid">
+      <div class="detail-item full"><span>สรุปผล</span><p><%= repair.report_summary || '-' %></p></div>
+      <div class="detail-item"><span>ค่าใช้จ่าย</span><p><%= repair.repair_fee ? Number(repair.repair_fee).toLocaleString('th-TH') + ' บาท' : '-' %></p></div>
+      <div class="detail-item"><span>สถานะการชำระเงิน</span><p><span class="badge badge-payment-<%= repair.payment_status %>"><%= PAYMENT_STATUS_LABELS[repair.payment_status] %></span></p></div>
+      <% if (repair.refund_amount) { %>
+        <div class="detail-item"><span>จำนวนเงินคืน</span><p><%= Number(repair.refund_amount).toLocaleString('th-TH') %> บาท</p></div>
+        <div class="detail-item"><span>วันที่คืนเงิน</span><p><%= repair.refunded_at %></p></div>
+      <% } %>
+    </div>
+    <% if (isOwner && repair.repair_fee) { %>
+      <p style="margin-top:12px"><a class="btn btn-primary" href="/repair/<%= repair.id %>/payment">💳 ไปหน้าชำระเงิน</a></p>
+    <% } %>
+  <% } %>
+
+  <% if (repair.inbound_tracking_no || repair.tracking_no) { %>
+    <form method="POST" action="/repair/<%= repair.id %>/check-tracking" class="inline-form" style="margin-top:12px">
+      <button type="submit" class="btn btn-outline">🔄 เช็คสถานะพัสดุล่าสุด</button>
+    </form>
+    <p class="hint" style="margin-top:6px">ระบบเช็คสถานะพัสดุให้อัตโนมัติเป็นระยะ หรือกดปุ่มนี้เพื่อเช็คทันที</p>
+  <% } %>
+
+  <% if (returnDropoffPhotos && returnDropoffPhotos.length) { %>
+    <h3 class="section-title">ภาพใบปะหน้าที่ลูกค้าแนบมา (Drop Off ขาส่งกลับ)</h3>
+    <div class="photo-gallery">
+      <% returnDropoffPhotos.forEach(p => { %>
+        <% var isPdf = p.filename.toLowerCase().endsWith('.pdf'); %>
+        <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+          <% if (isPdf) { %><div class="photo-thumb pdf-thumb">📄 PDF</div><% } else { %>
+            <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="ใบปะหน้าที่ลูกค้าแนบมา" />
+          <% } %>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if (isAdmin && dropoffPhotos && dropoffPhotos.length) { %>
+    <h3 class="section-title">ภาพใบปะหน้า (Drop Off - ขาส่งกลับ)</h3>
+    <div class="photo-gallery">
+      <% dropoffPhotos.forEach(p => { %>
+        <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+          <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="ภาพใบปะหน้า Drop Off" />
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if (photos && photos.length) { %>
+    <h3 class="section-title">รูปภาพสินค้า</h3>
+    <div class="photo-gallery">
+      <% photos.forEach(p => { %>
+        <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+          <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="รูปสินค้าที่ส่งซ่อม" />
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <p class="back-link"><a href="/dashboard">&larr; กลับไปที่รายการทั้งหมด</a></p>
+</section>
+
+<%- include('partials/footer') %>

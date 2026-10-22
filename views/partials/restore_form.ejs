@@ -1,0 +1,14 @@
+<div class="card-form">
+  <h3 style="margin:0">Restore Backup Database — กู้คืนฐานข้อมูล</h3>
+  <p>เลือกไฟล์ฐานข้อมูลที่ดาวน์โหลดจากหน้าสำรองข้อมูล (.db, .sqlite, .sqlite3 ขนาดไม่เกิน 50 MB)</p>
+  <p class="hint">ข้อมูลผู้ใช้ งานซ่อม และการตั้งค่าจะถูกแทนที่ด้วยข้อมูลใน Backup ระบบจะสำรองฐานข้อมูลปัจจุบันไว้ก่อนกู้คืน และให้ทุกคนเข้าสู่ระบบใหม่ด้วยบัญชีใน Backup</p>
+  <p class="hint">ไฟล์ฐานข้อมูลไม่รวมรูปภาพ สลิป เอกสารแนบ และโลโก้ กรุณาเก็บโฟลเดอร์ data/uploads และ data/branding ไว้ด้วย</p>
+  <form method="POST" action="/admin/backup/restore" enctype="multipart/form-data" class="card-form" onsubmit="return confirm('ยืนยัน Restore? ข้อมูลปัจจุบันจะถูกแทนที่ด้วยข้อมูลในไฟล์ Backup และต้องเข้าสู่ระบบใหม่');">
+    <input type="hidden" name="restore_token" value="<%= restoreToken %>" />
+    <label>ไฟล์ Backup Database
+      <input type="file" name="database_backup" accept=".db,.sqlite,.sqlite3" required />
+    </label>
+    <label class="checkbox-label"><input type="checkbox" name="confirm_restore" value="yes" required /> ฉันยืนยันการแทนที่ข้อมูลและมีบัญชี Admin ในไฟล์ Backup นี้</label>
+    <button type="submit" class="btn btn-primary">Restore Backup Database</button>
+  </form>
+</div>

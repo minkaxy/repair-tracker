@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ใบปะหน้า <%= repair.ticket_no %></title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    @page {
+      size: 4in 6in;
+      margin: 0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', 'Sarabun', system-ui, -apple-system, sans-serif;
+      background: #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .toolbar button, .toolbar a {
+      font: inherit;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid #2563eb;
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .toolbar .secondary {
+      background: #fff;
+      color: #2563eb;
+    }
+
+    /* The label itself: fixed 4in x 6in (matches @page size when printed) */
+    .label {
+      width: 4in;
+      height: 6in;
+      background: #fff;
+      border: 1px solid #94a3b8;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      position: relative;
+      padding: 0.25in;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ticket-corner {
+      position: absolute;
+      top: 0.2in;
+      right: 0.2in;
+      text-align: right;
+    }
+    .ticket-corner .label-small { font-size: 9px; color: #475569; margin: 0; }
+    .ticket-corner .ticket-no { font-size: 15px; font-weight: 800; letter-spacing: 0.5px; margin: 2px 0 0; }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      background: #1f2937;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .party-block { margin-bottom: 8px; }
+    .party-name { font-size: 18px; font-weight: 800; margin: 0 0 4px; }
+    .party-line { font-size: 13px; margin: 2px 0; color: #1f2937; line-height: 1.4; }
+    .party-line.address { white-space: pre-wrap; }
+
+    .sender-block { padding-top: 0.55in; }
+    .divider {
+      border: none;
+      border-top: 2px dashed #94a3b8;
+      margin: 14px 0;
+    }
+    .recipient-block { margin-top: auto; }
+
+    .footer-note {
+      font-size: 9px;
+      color: #64748b;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .label { box-shadow: none; border: none; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+    <button class="secondary" onclick="downloadAsImage()">🖼️ ดาวน์โหลดเป็นรูปภาพ</button>
+    <a class="secondary" href="/repair/<%= repair.id %>">&larr; กลับไปหน้ารายละเอียด</a>
+  </div>
+
+  <div class="label" id="label-content">
+    <div class="ticket-corner">
+      <p class="label-small">เลข Ticket</p>
+      <p class="ticket-no"><%= repair.ticket_no %></p>
+    </div>
+
+    <div class="party-block sender-block">
+      <span class="section-label">ผู้ส่ง / FROM</span>
+      <p class="party-name"><%= repair.first_name %> <%= repair.last_name %></p>
+      <p class="party-line address"><%= repair.address %></p>
+      <p class="party-line">โทร: <%= repair.phone %></p>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="party-block recipient-block">
+      <span class="section-label">ผู้รับ / ส่งถึง / TO</span>
+      <p class="party-name"><%= shopName || 'ร้านซ่อม' %></p>
+      <% if (shopAddress) { %><p class="party-line address"><%= shopAddress %></p><% } %>
+      <% if (shopPhone) { %><p class="party-line">โทร: <%= shopPhone %></p><% } %>
+    </div>
+
+    <p class="footer-note">อาการที่แจ้งซ่อม: <%= repair.issue %></p>
+  </div>
+
+  <script>
+    function downloadAsImage() {
+      var el = document.getElementById('label-content');
+      html2canvas(el, { scale: 3, backgroundColor: '#ffffff' }).then(function (canvas) {
+        var link = document.createElement('a');
+        link.download = 'label-<%= repair.ticket_no %>.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+  </script>
+</body>
+</html>

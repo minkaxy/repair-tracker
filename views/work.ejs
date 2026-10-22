@@ -1,0 +1,82 @@
+<%- include('partials/header', { title: 'หน้าการทำงาน ' + repair.ticket_no }) %>
+
+<section class="form-page">
+  <h1>หน้าการทำงาน &mdash; <span class="ticket-no"><%= repair.ticket_no %></span></h1>
+  <p class="hint">ลูกค้า: <%= repair.first_name %> <%= repair.last_name %> &middot; อาการที่แจ้ง: <%= repair.issue %></p>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+
+  <% if (repair.customer_approval_status) { %>
+    <div class="card-form">
+      <p style="margin:0">
+        สถานะการอนุมัติจากลูกค้า:
+        <span class="badge badge-approval-<%= repair.customer_approval_status %>"><%= APPROVAL_STATUS_LABELS[repair.customer_approval_status] %></span>
+        <% if (repair.customer_approved_at) { %><span class="hint">(เมื่อ <%= repair.customer_approved_at %>)</span><% } %>
+      </p>
+    </div>
+  <% } %>
+
+  <form method="POST" action="/repair/<%= repair.id %>/work" class="card-form">
+    <h3 style="margin:0">การตรวจสอบและวิธีแก้ไข (นำเสนอลูกค้าก่อนดำเนินการ)</h3>
+    <label>สาเหตุ
+      <textarea name="diagnosis_cause" rows="3" placeholder="เช่น แบตเตอรี่เสื่อมสภาพ, พอร์ตชาร์จหลวม"><%= repair.diagnosis_cause || '' %></textarea>
+    </label>
+    <label>วิธีแก้ไขที่เสนอ
+      <textarea name="diagnosis_solution" rows="3" placeholder="เช่น เปลี่ยนแบตเตอรี่ใหม่ ค่าอะไหล่ประมาณ 800 บาท"><%= repair.diagnosis_solution || '' %></textarea>
+    </label>
+
+    <hr />
+    <h3 style="margin:0">สถานะการทำงานปัจจุบัน</h3>
+    <label>สถานะการทำงาน
+      <select name="work_status" id="work_status_select">
+        <option value="">-- ไม่ระบุ --</option>
+        <% Object.keys(WORK_STATUS_LABELS).forEach(key => { %>
+          <option value="<%= key %>" <%= repair.work_status === key ? 'selected' : '' %>><%= WORK_STATUS_LABELS[key] %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label id="work_result_field" style="<%= repair.work_status === 'done' ? '' : 'display:none' %>">รายละเอียดผลการซ่อม
+      <select name="work_result" id="work_result_select">
+        <option value="">-- เลือกผลการซ่อม --</option>
+        <% Object.keys(WORK_RESULT_LABELS).forEach(key => { %>
+          <option value="<%= key %>" <%= repair.work_result === key ? 'selected' : '' %>><%= WORK_RESULT_LABELS[key] %></option>
+        <% }) %>
+      </select>
+    </label>
+    <script>
+      (function () {
+        var select = document.getElementById('work_status_select');
+        var resultSelect = document.getElementById('work_result_select');
+        var resultField = document.getElementById('work_result_field');
+        var sendBtn = document.getElementById('send_btn');
+        if (!select || !resultField) return;
+        function syncResultField() { resultField.style.display = select.value === 'done' ? '' : 'none'; }
+        function syncSendButtonLabel() {
+          if (!sendBtn) return;
+          var skip = select.value === 'done' && resultSelect && resultSelect.value === 'success';
+          sendBtn.textContent = skip ? 'บันทึกและไปหน้ารายงานผล (ข้ามการอนุมัติ)' : 'ส่งสาเหตุ/วิธีแก้ไขให้ลูกค้าอนุมัติ';
+        }
+        select.addEventListener('change', function () { syncResultField(); syncSendButtonLabel(); });
+        if (resultSelect) resultSelect.addEventListener('change', syncSendButtonLabel);
+        syncSendButtonLabel();
+      })();
+    </script>
+
+    <label>ผลการดำเนินงาน (รายละเอียดเพิ่มเติมหลังทำงานเสร็จ)
+      <textarea name="work_outcome_notes" rows="3" placeholder="เช่น เปลี่ยนแบตเตอรี่ใหม่แล้ว เครื่องชาร์จได้ปกติ ทดสอบใช้งาน 24 ชม. ไม่มีปัญหา"><%= repair.work_outcome_notes || '' %></textarea>
+    </label>
+
+    <div class="quick-links">
+      <button type="submit" name="action" value="draft" class="btn btn-outline">บันทึกฉบับร่าง</button>
+      <button type="submit" name="action" value="send" id="send_btn" class="btn btn-primary">ส่งสาเหตุ/วิธีแก้ไขให้ลูกค้าอนุมัติ</button>
+    </div>
+    <p class="hint">"บันทึกฉบับร่าง" จะไม่แจ้งเตือนลูกค้า &mdash; ใช้ "ส่งให้ลูกค้าอนุมัติ" เมื่อพร้อมนำเสนอสาเหตุและวิธีแก้ไขจริง</p>
+    <p class="hint">💡 ถ้าเลือกสถานะการทำงานเป็น "ดำเนินการเสร็จสิ้น" และผลเป็น "ซ่อมสำเร็จ" แล้วกด "ส่งให้ลูกค้าอนุมัติ" ระบบจะข้ามขั้นตอนขออนุมัติและพาไปหน้ารายงานผลทันที (ไม่ต้องรอลูกค้ากดอนุมัติ)</p>
+  </form>
+
+  <p class="back-link">
+    <a href="/repair/<%= repair.id %>">&larr; กลับไปหน้ารายละเอียด</a> &middot;
+    <a href="/repair/<%= repair.id %>/report">ไปหน้ารายงานผล →</a>
+  </p>
+</section>
+
+<%- include('partials/footer') %>

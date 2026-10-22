@@ -1,0 +1,58 @@
+<%- include('partials/header', { title: 'ติดตามสถานะการซ่อม' }) %>
+
+<section class="form-page">
+  <h1>ติดตามสถานะการซ่อม</h1>
+  <p>กรอกเลขที่ Ticket ที่ได้รับตอนแจ้งซ่อม เพื่อตรวจสอบสถานะและเลข Tracking</p>
+  <form method="POST" action="/track" class="card-form inline-track">
+    <label>เลขที่ Ticket
+      <input type="text" name="ticket_no" placeholder="เช่น RP-20260718-0001" value="<%= ticket_no %>" required />
+    </label>
+    <button type="submit" class="btn btn-primary">ค้นหา</button>
+  </form>
+
+  <% if (notFound) { %>
+    <p class="error">ไม่พบข้อมูลเลขที่ Ticket นี้ กรุณาตรวจสอบอีกครั้ง</p>
+  <% } %>
+
+  <% if (repair) { %>
+    <div class="detail-grid" style="margin-top:24px">
+      <div class="detail-item"><span>เลข Ticket</span><p class="ticket-no"><%= repair.ticket_no %></p></div>
+      <div class="detail-item"><span>สถานะ</span><p><span class="badge badge-<%= repair.status %>"><%= STATUS_LABELS[repair.status] %></span></p></div>
+      <% var wl = repair.work_status ? WORK_STATUS_LABELS[repair.work_status] : null; %>
+      <% if (wl) { %>
+        <div class="detail-item">
+          <span>สถานะการทำงาน</span>
+          <p><span class="badge badge-work-<%= repair.work_status %>"><%= wl %><%= (repair.work_status === 'done' && repair.work_result) ? ' (' + WORK_RESULT_LABELS[repair.work_result] + ')' : '' %></span></p>
+        </div>
+      <% } %>
+      <div class="detail-item full"><span>อาการที่ส่งซ่อม</span><p><%= repair.issue %></p></div>
+      <div class="detail-item">
+        <span>Tracking ขาส่งเข้ามาซ่อม</span>
+        <p><%= repair.inbound_tracking_no || 'ยังไม่ระบุ' %><%= repair.inbound_carrier ? ' (' + repair.inbound_carrier + ')' : '' %></p>
+        <% if (repair.inbound_tracking_status) { %>
+          <p class="tracking-badge-wrap">
+            <span class="badge badge-track-<%= TRACKING_STATUS_BADGE_GROUP[repair.inbound_tracking_status] || 'pending' %>">
+              <%= TRACKING_STATUS_LABELS[repair.inbound_tracking_status] || repair.inbound_tracking_status %>
+            </span>
+          </p>
+          <% if (repair.inbound_tracking_message) { %><p class="tracking-message"><%= repair.inbound_tracking_message %></p><% } %>
+        <% } %>
+      </div>
+      <div class="detail-item">
+        <span>Tracking ขาส่งกลับ</span>
+        <p><%= repair.tracking_no || 'ยังไม่ระบุ' %><%= repair.carrier ? ' (' + repair.carrier + ')' : '' %></p>
+        <% if (repair.outbound_tracking_status) { %>
+          <p class="tracking-badge-wrap">
+            <span class="badge badge-track-<%= TRACKING_STATUS_BADGE_GROUP[repair.outbound_tracking_status] || 'pending' %>">
+              <%= TRACKING_STATUS_LABELS[repair.outbound_tracking_status] || repair.outbound_tracking_status %>
+            </span>
+          </p>
+          <% if (repair.outbound_tracking_message) { %><p class="tracking-message"><%= repair.outbound_tracking_message %></p><% } %>
+        <% } %>
+      </div>
+      <div class="detail-item"><span>อัปเดตล่าสุด</span><p><%= repair.updated_at %></p></div>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

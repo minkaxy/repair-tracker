@@ -1,0 +1,31 @@
+<%- include('partials/header', { title: 'อัปเดตระบบ OTA' }) %>
+<section class="form-page">
+<h1>อัปเดตระบบ OTA</h1>
+<p>เวอร์ชันปัจจุบัน <strong><%= version %></strong></p>
+<% if(error) { %><p class="error"><%= error %></p><% } %>
+<% if(status) { %><div class="card-form"><strong>ผลล่าสุด: <%= status.state %></strong><p><%= status.message %></p><small><%= status.at %></small></div><% } %>
+<% if(!managed) { %><p class="error">ตรวจและดาวน์โหลดได้ แต่การติดตั้งต้องเริ่มโปรแกรมด้วย npm start หรือ node launcher.js ก่อน หากใช้ systemd ให้เปลี่ยน ExecStart เป็น /usr/bin/node ตามด้วยพาธเต็มของ launcher.js</p><% } %>
+<form method="POST" action="/admin/update/source" class="card-form">
+<input type="hidden" name="settings_token" value="<%= restoreToken %>">
+<h3>Source สำหรับอัปเดต</h3>
+<label>URL ของไฟล์ update.json<input type="url" name="source" value="<%= source %>" placeholder="https://github.com/OWNER/REPO/releases/latest/download/update.json" required></label>
+<p class="hint">ใช้ GitHub Releases, Google Drive หรือเว็บของคุณได้ ต้องเป็น HTTPS สาธารณะที่ดาวน์โหลด JSON ได้โดยตรง และ ZIP ต้องสร้างด้วยเครื่องมือ build-update ของระบบนี้</p>
+<p class="hint">Google Drive ต้องแชร์ให้ดาวน์โหลดได้โดยไม่ล็อกอิน หากได้หน้า Preview หรือหน้ายืนยันไวรัส ระบบจะแจ้งข้อผิดพลาดและจะไม่ติดตั้ง ใช้เฉพาะ Source ที่คุณควบคุมหรือเชื่อถือ เพราะไฟล์อัปเดตจะทำงานบนเครื่องเซิร์ฟเวอร์</p>
+<button class="btn btn-primary">บันทึก Source</button>
+</form>
+<form method="POST" action="/admin/update/check" class="card-form">
+<input type="hidden" name="settings_token" value="<%= restoreToken %>">
+<button class="btn btn-outline" <%= !source || busy ? 'disabled' : '' %>>ตรวจเวอร์ชันและดาวน์โหลดเพื่อตรวจสอบ</button>
+<p class="hint">ขั้นตอนนี้ยังไม่ติดตั้งและไม่หยุดระบบ รองรับ ZIP ไม่เกิน 64 MB</p>
+</form>
+<% if(staged) { %><form method="POST" action="/admin/update/install" class="card-form" onsubmit="return confirm('ติดตั้งรุ่นนี้? ระบบจะหยุดชั่วคราวเพื่อสำรองข้อมูลและเริ่มใหม่');">
+<input type="hidden" name="settings_token" value="<%= restoreToken %>"><input type="hidden" name="stage_id" value="<%= staged.id %>">
+<h3>พร้อมติดตั้ง <%= staged.version %></h3><p style="white-space:pre-wrap"><%= staged.notes %></p>
+<p><%= staged.count %> ไฟล์ · <%= (staged.bytes/1024/1024).toFixed(2) %> MB · ตรวจ SHA-256 แล้ว</p>
+<p>สำรองโค้ดและฐานข้อมูลก่อนติดตั้ง เก็บ data, รูปภาพ และ .env เดิมไว้ หากรุ่นใหม่เริ่มระบบไม่สำเร็จจะย้อนกลับอัตโนมัติก่อนเปิดรับการใช้งาน</p>
+<button class="btn btn-primary" <%= !managed || busy ? 'disabled' : '' %>>ติดตั้งและเริ่มระบบใหม่</button>
+</form><% } %>
+<p class="hint">การอัปเดตที่เปลี่ยน dependencies ต้องติดตั้งด้วยตนเอง ระบบจะไม่รัน npm หรือคำสั่งจาก Source อัตโนมัติ</p>
+<p><a href="/admin/settings">← กลับหน้าตั้งค่า</a></p>
+</section>
+<%- include('partials/footer') %>

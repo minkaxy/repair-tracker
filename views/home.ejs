@@ -1,0 +1,36 @@
+<%- include('partials/header', { title: shopName || 'ระบบแจ้งซ่อมสินค้า' }) %>
+
+<section class="hero">
+  <h1><%= shopName ? shopName : 'แจ้งซ่อมสินค้าออนไลน์' %></h1>
+  <% if (homepageMessage) { %>
+    <p style="white-space:pre-wrap"><%= homepageMessage %></p>
+  <% } else { %>
+    <p>กรอกข้อมูลแจ้งซ่อม รับเลขที่ Ticket ทันที และติดตามสถานะงานซ่อมของคุณได้ตลอดเวลา</p>
+  <% } %>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/register">เริ่มต้นแจ้งซ่อม (สมัครสมาชิก)</a>
+    <a class="btn btn-outline" href="/login">เข้าสู่ระบบ</a>
+    <a class="btn btn-outline" href="/track">ติดตามสถานะด้วยเลข Ticket</a>
+  </div>
+</section>
+
+<section class="steps">
+  <div class="step-card">
+    <h3>1. สมัคร / เข้าสู่ระบบ</h3>
+    <p>สร้างบัญชีผู้ใช้เพื่อจัดเก็บประวัติการแจ้งซ่อมของคุณ</p>
+  </div>
+  <div class="step-card">
+    <h3>2. กรอกแบบฟอร์มแจ้งซ่อม</h3>
+    <p>ชื่อ นามสกุล ที่อยู่ เบอร์โทรศัพท์ อาการที่ส่งซ่อม รูปสินค้า และเลข Tracking ขาส่งเข้ามาซ่อม</p>
+  </div>
+  <div class="step-card">
+    <h3>3. รับเลข Ticket</h3>
+    <p>ระบบออกเลขที่ Ticket ให้อัตโนมัติ พร้อมแจ้งเตือนทางอีเมล/LINE</p>
+  </div>
+  <div class="step-card">
+    <h3>4. ติดตามสถานะ</h3>
+    <p>ดูสถานะงานซ่อมและเลข Tracking ขาส่งกลับเมื่อพร้อม</p>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

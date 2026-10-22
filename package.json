@@ -1,0 +1,28 @@
+{
+  "name": "repair-tracker",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node launcher.js",
+    "create-admin": "node create_admin.js",
+    "test": "node --test tests/*.test.js",
+    "build-update": "node scripts/build-update.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.0.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.4.2",
+    "ejs": "^6.0.1",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "jpeg-js": "^0.4.4",
+    "multer": "^2.3.0",
+    "nodemailer": "^10.0.0",
+    "qrcode": "^1.5.4"
+  }
+}

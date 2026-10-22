@@ -1,0 +1,118 @@
+<%- include('partials/header', { title: 'รายการแจ้งซ่อม', wideLayout: true }) %>
+
+<section class="dashboard">
+  <% if (currentUser.role === 'admin') { %><p><a href="/admin/columns">⚙ เลือกคอลัมน์ที่แสดง</a></p><% } %>
+  <div class="dashboard-head">
+    <h1><%= isTeam ? 'คิวงานซ่อมทั้งหมด' : 'รายการแจ้งซ่อมของฉัน' %></h1>
+    <a class="btn btn-primary" href="/repair/new">+ แจ้งซ่อมใหม่</a>
+  </div>
+
+  <form method="GET" action="/dashboard" class="queue-controls">
+    <label>จำนวนงานต่อหน้า <input type="number" name="page_size" min="1" max="100" value="<%= pageSize %>" required /></label>
+    <button class="btn btn-outline" type="submit">แสดงผล</button>
+    <span>ทั้งหมด <%= total %> งาน</span>
+  </form>
+  <% if (isTeam) { %><p class="hint">งานซ่อมเสร็จสิ้นดูย้อนหลังได้ใน <a href="/reports?status=completed">รายงาน</a></p><% } %>
+  <% if (repairs.length === 0) { %>
+    <p class="empty">ยังไม่มีรายการแจ้งซ่อม</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <% if (columnVisible('queue', 'ticket') || !isTeam) { %><th>เลข Ticket</th><% } %>
+            <% if (columnVisible('queue', 'customer') || !isTeam) { %><th>ชื่อ-นามสกุล</th><% } %>
+            <% if (columnVisible('queue', 'social') || !isTeam) { %><th>ช่องทาง Social</th><% } %>
+            <% if (columnVisible('queue', 'issue') || !isTeam) { %><th>อาการที่ส่งซ่อม</th><% } %>
+            <% if (columnVisible('queue', 'status') || !isTeam) { %><th>สถานะ</th><% } %>
+            <% if (columnVisible('queue', 'work') || !isTeam) { %><th>สถานะการทำงาน</th><% } %>
+            <% if (isTeam) { %><% if (columnVisible('queue', 'assignee') || !isTeam) { %><th>ผู้รับผิดชอบ</th><% } %><% } %>
+            <% if (columnVisible('queue', 'inbound') || !isTeam) { %><th>Tracking ขาเข้า</th><% } %>
+            <% if (columnVisible('queue', 'outbound') || !isTeam) { %><th>Tracking ขากลับ</th><% } %>
+            <% if (columnVisible('queue', 'created') || !isTeam) { %><th>วันที่แจ้ง</th><% } %>
+            <% if (columnVisible('queue', 'actions') || !isTeam) { %><th></th><% } %>
+          </tr>
+        </thead>
+        <tbody>
+          <% repairs.forEach(r => { %>
+            <tr>
+              <% if (columnVisible('queue', 'ticket') || !isTeam) { %><td><a class="ticket-no" href="/repair/<%= r.id %>"><%= r.ticket_no %></a></td><% } %>
+              <% if (columnVisible('queue', 'customer') || !isTeam) { %><td><%= r.first_name %> <%= r.last_name %></td><% } %>
+              <% if (columnVisible('queue', 'social') || !isTeam) { %><td><%= socialSummary(r) %></td><% } %>
+              <% if (columnVisible('queue', 'issue') || !isTeam) { %><td class="queue-issue"><div class="issue-preview"><%= r.issue %></div></td><% } %>
+              <% if (columnVisible('queue', 'status') || !isTeam) { %><td><span class="badge badge-<%= r.status %>"><%= STATUS_LABELS[r.status] %></span></td><% } %>
+              <% if (columnVisible('queue', 'work') || !isTeam) { %><td>
+                <% var wl = formatWorkStatus(r); %>
+                <% if (wl) { %><span class="badge badge-work-<%= r.work_status %>"><%= wl %></span><% } else { %>-<% } %>
+              </td><% } %>
+              <% if (isTeam) { %>
+                <% if (columnVisible('queue', 'assignee') || !isTeam) { %><td>
+                  <% if (r.assigned_to) { %>
+                    <%= r.assignee_first_name %> <%= r.assignee_last_name %>
+                    <% if (staffList.length) { %>
+                      <form method="POST" action="/repair/<%= r.id %>/assign" class="inline-form assign-form">
+                        <select name="assignee_id" onchange="this.form.submit()">
+                          <% staffList.forEach(s => { %>
+                            <option value="<%= s.id %>" <%= r.assigned_to === s.id ? 'selected' : '' %>><%= s.first_name %> <%= s.last_name %></option>
+                          <% }) %>
+                        </select>
+                      </form>
+                    <% } %>
+                  <% } else { %>
+                    <span class="hint">ยังไม่มอบหมาย</span>
+                    <% if (staffList.length) { %>
+                      <form method="POST" action="/repair/<%= r.id %>/assign" class="inline-form assign-form">
+                        <select name="assignee_id" onchange="this.form.submit()">
+                          <option value="">-- มอบหมายให้ --</option>
+                          <% staffList.forEach(s => { %>
+                            <option value="<%= s.id %>"><%= s.first_name %> <%= s.last_name %></option>
+                          <% }) %>
+                        </select>
+                      </form>
+                    <% } else { %>
+                      <form method="POST" action="/repair/<%= r.id %>/assign" class="inline-form">
+                        <button type="submit" class="link-btn">รับงาน</button>
+                      </form>
+                    <% } %>
+                  <% } %>
+                </td><% } %>
+              <% } %>
+              <% if (columnVisible('queue', 'inbound') || !isTeam) { %><td>
+                <%= r.inbound_tracking_no || '-' %>
+                <% if (r.inbound_tracking_status) { %>
+                  <br />
+                  <span class="badge badge-track-<%= TRACKING_STATUS_BADGE_GROUP[r.inbound_tracking_status] || 'pending' %>">
+                    <%= TRACKING_STATUS_LABELS[r.inbound_tracking_status] || r.inbound_tracking_status %>
+                  </span>
+                <% } %>
+              </td><% } %>
+              <% if (columnVisible('queue', 'outbound') || !isTeam) { %><td>
+                <%= r.tracking_no || '-' %>
+                <% if (r.outbound_tracking_status) { %>
+                  <br />
+                  <span class="badge badge-track-<%= TRACKING_STATUS_BADGE_GROUP[r.outbound_tracking_status] || 'pending' %>">
+                    <%= TRACKING_STATUS_LABELS[r.outbound_tracking_status] || r.outbound_tracking_status %>
+                  </span>
+                <% } %>
+              </td><% } %>
+              <% if (columnVisible('queue', 'created') || !isTeam) { %><td><%= r.created_at %></td><% } %>
+              <% if (columnVisible('queue', 'actions') || !isTeam) { %><td><a href="/repair/<%= r.id %>">ดูรายละเอียด</a></td><% } %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+  <nav class="queue-pagination" aria-label="เปลี่ยนหน้าคิวงาน">
+    <% if (page > 1) { %><a class="btn btn-outline" href="?page=<%= page - 1 %>&amp;page_size=<%= pageSize %>">ก่อนหน้า</a><% } %>
+    <span>หน้า <%= page %> / <%= totalPages %></span>
+    <% if (page < totalPages) { %><a class="btn btn-outline" href="?page=<%= page + 1 %>&amp;page_size=<%= pageSize %>">ถัดไป</a><% } %>
+    <form method="GET" action="/dashboard" class="queue-controls">
+      <input type="hidden" name="page_size" value="<%= pageSize %>" />
+      <label>ไปหน้า <input type="number" name="page" min="1" max="<%= totalPages %>" value="<%= page %>" required /></label>
+      <button type="submit" class="btn btn-outline">ไป</button>
+    </form>
+  </nav>
+</section>
+
+<%- include('partials/footer') %>

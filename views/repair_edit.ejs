@@ -1,0 +1,235 @@
+<%- include('partials/header', { title: 'แก้ไขข้อมูลแจ้งซ่อม ' + repair.ticket_no }) %>
+
+<section class="form-page">
+  <h1>แก้ไขข้อมูล &mdash; <span class="ticket-no"><%= repair.ticket_no %></span></h1>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+
+  <form method="POST" action="/repair/<%= repair.id %>/edit" enctype="multipart/form-data" class="card-form">
+    <div class="grid-2">
+      <label>ชื่อ
+        <input type="text" name="first_name" value="<%= repair.first_name %>" required />
+      </label>
+      <label>นามสกุล
+        <input type="text" name="last_name" value="<%= repair.last_name %>" required />
+      </label>
+    </div>
+    <label>เบอร์โทรศัพท์
+      <input type="tel" name="phone" value="<%= repair.phone %>" required />
+    </label>
+    <%- include('partials/social_fields', { socialForm: repair }) %>
+    <label>ที่อยู่ (ผู้แจ้งซ่อม)
+      <textarea name="address" rows="3" required><%= repair.address %></textarea>
+    </label>
+    <label>อาการที่ส่งซ่อม
+      <textarea name="issue" rows="4" required><%= repair.issue %></textarea>
+    </label>
+    <label>ที่อยู่สำหรับส่งกลับ
+      <textarea name="return_address" id="return_address_field" rows="3" required><%= repair.return_address %></textarea>
+    </label>
+    <% if (profileAddress) { %>
+      <label class="checkbox-label">
+        <input type="checkbox" id="use_default_address" />
+        ใช้ที่อยู่เริ่มต้นจากโปรไฟล์แทนที่อยู่ด้านบน
+      </label>
+      <script>
+        (function () {
+          var checkbox = document.getElementById('use_default_address');
+          var field = document.getElementById('return_address_field');
+          var defaultAddress = <%- JSON.stringify(profileAddress || '') %>;
+          if (!checkbox || !field) return;
+          checkbox.addEventListener('change', function () {
+            if (checkbox.checked) field.value = defaultAddress;
+          });
+        })();
+      </script>
+    <% } %>
+
+    <% if (!isAdmin) { %>
+      <label>วิธีการรับสินค้าคืน (ส่งกลับ)</label>
+      <label class="checkbox-label">
+        <input type="radio" name="return_shipping_method" value="standard" id="return_method_standard" <%= repair.return_shipping_method !== 'dropoff' ? 'checked' : '' %> />
+        ส่งแบบปกติ (จัดส่งถึงที่อยู่ด้านบน)
+      </label>
+      <label class="checkbox-label">
+        <input type="radio" name="return_shipping_method" value="dropoff" id="return_method_dropoff" <%= repair.return_shipping_method === 'dropoff' ? 'checked' : '' %> />
+        Drop Off (รับที่สาขา/จุดรับพัสดุของขนส่งเอง)
+      </label>
+
+      <div id="return_dropoff_fields" class="dropoff-subfields <%= repair.return_shipping_method === 'dropoff' ? '' : 'hidden' %>">
+        <label>บริษัทขนส่งที่ต้องการรับ Drop Off
+          <select name="return_preferred_dropoff_carrier">
+            <option value="">-- เลือกบริษัทขนส่ง --</option>
+            <% CARRIERS.forEach(c => { %>
+              <option value="<%= c %>" <%= repair.return_preferred_dropoff_carrier === c ? 'selected' : '' %>><%= c %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label><%= returnDropoffPhotos && returnDropoffPhotos.length ? 'เปลี่ยนภาพใบปะหน้า' : 'อัปโหลดภาพใบปะหน้า (ถ้ามี)' %>
+          <input type="file" name="return_dropoff_label" accept="image/*,.pdf" />
+        </label>
+        <% if (returnDropoffPhotos && returnDropoffPhotos.length) { %>
+          <div class="photo-gallery">
+            <% returnDropoffPhotos.forEach(p => { %>
+              <% var isPdf = p.filename.toLowerCase().endsWith('.pdf'); %>
+              <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+                <% if (isPdf) { %><div class="photo-thumb pdf-thumb">📄 PDF</div><% } else { %>
+                  <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="ใบปะหน้า" />
+                <% } %>
+              </a>
+            <% }) %>
+          </div>
+        <% } %>
+        <p class="hint">รองรับไฟล์รูปภาพหรือ PDF &mdash; เจ้าหน้าที่จะยืนยันจุด Drop Off ที่แน่นอนให้อีกครั้งก่อนจัดส่ง</p>
+      </div>
+      <script>
+        (function () {
+          var standard = document.getElementById('return_method_standard');
+          var dropoff = document.getElementById('return_method_dropoff');
+          var fields = document.getElementById('return_dropoff_fields');
+          if (!standard || !dropoff || !fields) return;
+          function sync() { fields.classList.toggle('hidden', !dropoff.checked); }
+          standard.addEventListener('change', sync);
+          dropoff.addEventListener('change', sync);
+          sync();
+        })();
+      </script>
+    <% } %>
+
+    <hr />
+    <h3 style="margin:0">ข้อมูลการจัดส่งสินค้ามาซ่อม</h3>
+    <div class="grid-2">
+      <label>เลข Tracking (ขาส่งเข้ามาซ่อม)
+        <input type="text" name="inbound_tracking_no" value="<%= repair.inbound_tracking_no || '' %>" placeholder="เช่น TH1234567890" />
+      </label>
+      <label>บริษัทขนส่ง
+        <select name="inbound_carrier">
+          <option value="">-- เลือกบริษัทขนส่ง --</option>
+          <% CARRIERS.forEach(c => { %>
+            <option value="<%= c %>" <%= repair.inbound_carrier === c ? 'selected' : '' %>><%= c %></option>
+          <% }) %>
+        </select>
+      </label>
+    </div>
+
+    <label>เพิ่มรูปภาพสินค้า (ไม่บังคับ, สูงสุด 5 รูปต่อครั้ง)
+      <input type="file" name="photos" accept="image/*" multiple />
+    </label>
+
+    <% if (isAdmin) { %>
+      <hr />
+      <h3 style="margin:0">ข้อมูลสำหรับเจ้าหน้าที่ (ขาส่งกลับ)</h3>
+      <p class="hint">
+        ลูกค้าต้องการวิธีรับสินค้าคืนแบบ:
+        <strong><%= repair.return_shipping_method === 'pickup' ? 'รับคืนที่ร้าน' : repair.return_shipping_method === 'dropoff' ? 'Drop Off' : 'ส่งกลับ' %></strong>
+        <%= (repair.return_shipping_method === 'dropoff' && repair.return_preferred_dropoff_carrier) ? ' (' + repair.return_preferred_dropoff_carrier + ')' : '' %>
+      </p>
+
+      <% if (paymentRequired) { %>
+        <p class="error">
+          รายการนี้มีค่าใช้จ่าย <%= Number(repair.repair_fee).toLocaleString('th-TH') %> บาท และยังไม่ได้รับการยืนยันชำระเงิน —
+          ต้องยืนยันการชำระเงินที่ <a href="/repair/<%= repair.id %>/payment">หน้าชำระเงิน</a> ก่อนจึงจะกรอกข้อมูลจัดส่งกลับได้
+        </p>
+      <% } else { %>
+        <div class="grid-2">
+          <label>เลข Tracking (ขาส่งกลับ)
+            <input type="text" name="tracking_no" value="<%= repair.tracking_no || '' %>" placeholder="เช่น TH1234567890" />
+          </label>
+          <label>บริษัทขนส่ง (ขากลับ)
+            <select name="carrier">
+              <option value="">-- เลือกบริษัทขนส่ง --</option>
+              <% CARRIERS.forEach(c => { %>
+                <option value="<%= c %>" <%= repair.carrier === c ? 'selected' : '' %>><%= c %></option>
+              <% }) %>
+            </select>
+          </label>
+        </div>
+
+        <label class="checkbox-label">
+          <input type="checkbox" name="outbound_is_dropoff" id="dropoff_checkbox" value="on" <%= repair.outbound_is_dropoff ? 'checked' : '' %> />
+          ส่งกลับแบบ Drop Off (นำไปฝากส่งที่สาขา/จุดรับพัสดุของขนส่งเอง)
+        </label>
+
+        <div id="dropoff_fields" class="dropoff-subfields <%= repair.outbound_is_dropoff ? '' : 'hidden' %>">
+          <label>เลือกขนส่งสำหรับ Drop Off
+            <select name="outbound_dropoff_carrier">
+              <option value="">-- เลือกบริษัทขนส่ง --</option>
+              <% CARRIERS.forEach(c => { %>
+                <option value="<%= c %>" <%= repair.outbound_dropoff_carrier === c ? 'selected' : '' %>><%= c %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label>อัปโหลดภาพใบปะหน้า (Drop Off)
+            <input type="file" name="dropoff_label" accept="image/*,.pdf" />
+          </label>
+        </div>
+        <script>
+          (function () {
+            var checkbox = document.getElementById('dropoff_checkbox');
+            var fields = document.getElementById('dropoff_fields');
+            if (!checkbox || !fields) return;
+            checkbox.addEventListener('change', function () {
+              fields.classList.toggle('hidden', !checkbox.checked);
+            });
+          })();
+        </script>
+      <% } %>
+
+      <label>สถานะงานซ่อม
+        <select name="status">
+          <% Object.keys(STATUS_LABELS).forEach(key => { %>
+            <option value="<%= key %>" <%= repair.status === key ? 'selected' : '' %>><%= STATUS_LABELS[key] %></option>
+          <% }) %>
+        </select>
+      </label>
+      <p class="hint">ตั้งค่า "สถานะการทำงาน" (สาเหตุ/วิธีแก้ไข/ผลการซ่อม) ได้ที่ <a href="/repair/<%= repair.id %>/work">หน้าการทำงาน</a></p>
+    <% } %>
+
+    <button type="submit" class="btn btn-primary">บันทึกการแก้ไข</button>
+  </form>
+
+  <% if (isAdmin && dropoffPhotos && dropoffPhotos.length) { %>
+    <h3 class="section-title">ภาพใบปะหน้า (Drop Off - ขาส่งกลับ)</h3>
+    <div class="photo-gallery">
+      <% dropoffPhotos.forEach(p => { %>
+        <div class="photo-item">
+          <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+            <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="ภาพใบปะหน้า Drop Off" />
+          </a>
+          <form method="POST" action="/repair/<%= repair.id %>/photo/<%= p.id %>/delete" class="inline-form">
+            <button type="submit" class="link-btn danger">ลบรูปนี้</button>
+          </form>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if (photos && photos.length) { %>
+    <h3 class="section-title">รูปภาพที่มีอยู่แล้ว</h3>
+    <div class="photo-gallery">
+      <% photos.forEach(p => { %>
+        <div class="photo-item">
+          <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+            <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="รูปสินค้าที่ส่งซ่อม" />
+          </a>
+          <form method="POST" action="/repair/<%= repair.id %>/photo/<%= p.id %>/delete" class="inline-form">
+            <button type="submit" class="link-btn danger">ลบรูปนี้</button>
+          </form>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <p class="back-link"><a href="/repair/<%= repair.id %>">&larr; กลับไปหน้ารายละเอียด</a></p>
+
+  <% if (currentUser.role === 'admin') { %>
+    <div class="card-form" style="border-color:#fecaca; margin-top:24px">
+      <h3 style="margin:0; color:#b91c1c">ลบรายการนี้</h3>
+      <p class="hint">การลบจะลบข้อมูลและรูปภาพทั้งหมดของรายการนี้อย่างถาวร ไม่สามารถกู้คืนได้</p>
+      <form method="POST" action="/repair/<%= repair.id %>/delete" class="inline-form" onsubmit="return confirm('ยืนยันลบรายการ <%= repair.ticket_no %>?\n\nการลบไม่สามารถกู้คืนได้ และจะลบรูปภาพทั้งหมดที่แนบไว้ด้วย');">
+        <button type="submit" class="btn" style="background:#fee2e2;color:#b91c1c;border:1px solid #fecaca">🗑️ ลบรายการนี้</button>
+      </form>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,38 @@
+<%- include('partials/header', { title: 'ข้อความแจ้งเตือนและเว็บไซต์' }) %>
+<section class="settings-page">
+  <h1>ข้อความ E-mail / LINE และเว็บไซต์</h1>
+  <p><a href="/admin/settings">← กลับตั้งค่าระบบ</a></p>
+  <% if(error) { %><p class="error"><%= error %></p><% } %>
+  <% if(saved) { %><p class="success"><%= saved %></p><% } %>
+  <form class="card-form" method="POST" action="/admin/notifications/website">
+    <h2>เว็บไซต์ที่แสดงในข้อความ</h2>
+    <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+    <div class="grid-2">
+      <label>Protocol<select name="protocol"><option value="https" <%= protocol==='https'?'selected':'' %>>HTTPS</option><option value="http" <%= protocol==='http'?'selected':'' %>>HTTP</option></select></label>
+      <label>เว็บไซต์ / IP และพอร์ต<input name="website_address" value="<%= websiteAddress %>" placeholder="repair.example.com หรือ 192.168.1.10:3000" required maxlength="500" /></label>
+    </div>
+    <p class="hint">ลิงก์ปัจจุบัน: <%= websiteUrl %> — ใช้สร้างลิงก์รายละเอียดงาน ชำระเงิน และติดตามงานใน E-mail และ LINE เลือก Protocol ให้ตรงกับเว็บไซต์ที่ใช้งานจริง การตั้งค่านี้ไม่เปิด HTTPS ให้เซิร์ฟเวอร์</p>
+    <button type="submit" class="btn btn-primary">บันทึกเว็บไซต์</button>
+  </form>
+  <form class="card-form" method="GET" action="/admin/notifications">
+    <label>เลือกเหตุการณ์แจ้งเตือน<select name="event"><% Object.entries(events).forEach(([key,item])=>{ %><option value="<%= key %>" <%= event===key?'selected':'' %>><%= item.label %></option><% }) %></select></label>
+    <button class="btn btn-outline" type="submit">เปิดข้อความ</button>
+  </form>
+  <form class="card-form" method="POST" action="/admin/notifications/template">
+    <h2><%= events[event].label %></h2>
+    <input type="hidden" name="settings_token" value="<%= restoreToken %>" /><input type="hidden" name="event" value="<%= event %>" />
+    <p class="hint">ใส่ตัวแปรด้วยวงเล็บปีกกาคู่ เช่น {{customer_name}}, {{ticket_no}}, {{detail_url}}, {{payment_url}} ระบบจะแทนด้วยข้อมูลจริงเมื่อส่ง ข้อความเป็นข้อความธรรมดา ไม่ใช่ HTML</p>
+    <details><summary>ตัวแปรที่ใช้ได้ทั้งหมด</summary><p style="overflow-wrap:anywhere"><%= variables.map(v=>'{{'+v+'}}').join(' · ') %></p></details>
+    <label>หัวข้อ E-mail<input name="subject" maxlength="200" value="<%= templates.subject || '' %>" required /></label>
+    <label>ข้อความ E-mail<textarea name="email" rows="10" maxlength="4000" required><%= templates.email || '' %></textarea></label>
+    <label>ข้อความ LINE<textarea name="line" rows="8" maxlength="4000" required><%= templates.line || '' %></textarea></label>
+    <% if(event==='new_customer') { %><p class="hint">เหตุการณ์รับเรื่องของลูกค้าส่งเฉพาะ E-mail ตามการทำงานเดิม ข้อความ LINE จะไม่ถูกส่งในเหตุการณ์นี้</p><% } %>
+    <div class="quick-links">
+      <button class="btn btn-primary" name="action" value="save">บันทึกข้อความ</button>
+      <button class="btn btn-outline" name="action" value="preview">ดูตัวอย่าง (ไม่ส่งจริง)</button>
+      <button class="btn btn-outline" name="action" value="reset" formnovalidate onclick="return confirm('คืนค่าข้อความเริ่มต้นของเหตุการณ์นี้?')">คืนค่าเริ่มต้น</button>
+    </div>
+  </form>
+  <% if(preview) { %><div class="card-form"><h2>ตัวอย่างจากข้อมูลสมมติ — ยังไม่บันทึกและไม่ส่งจริง</h2><p><strong>หัวข้อ:</strong> <%= preview.subject %></p><h3>E-mail</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><%= preview.email %></pre><h3>LINE</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><%= preview.line %></pre></div><% } %>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,17 @@
+<%- include('partials/header', {title:'ส่ง E-mail ยืนยันตัวตนใหม่'}) %>
+<section class="form-page">
+<h1>ส่ง E-mail ยืนยันตัวตนใหม่</h1>
+<p>สำหรับบัญชีที่สมัครแล้วแต่ยังไม่ได้ยืนยัน E-mail กรอกข้อมูลที่ใช้สมัครเพื่อขอรับลิงก์ใหม่</p>
+<% if(error) { %><p class="error" role="alert"><%= error %></p><% } %>
+<% if(message) { %><p class="success" role="status"><%= message %></p><% } %>
+<form method="POST" action="/email/resend" class="card-form">
+<input type="hidden" name="settings_token" value="<%= restoreToken %>">
+<label>E-mail ที่ใช้สมัคร<input type="email" name="email" value="<%= email %>" maxlength="254" autocomplete="username" required></label>
+<label>รหัสผ่านที่ใช้สมัคร<input type="password" name="password" autocomplete="current-password" required></label>
+<button type="submit" class="btn btn-primary">ส่ง E-mail ยืนยันตัวตนใหม่</button>
+</form>
+<p class="hint">เว้นอย่างน้อย 60 วินาทีระหว่างการส่งแต่ละครั้ง ลิงก์ใหม่มีอายุ 30 นาทีและใช้ได้ครั้งเดียว เมื่อขอใหม่ให้ใช้อีเมลฉบับล่าสุด</p>
+<p><a href="/login">กลับเข้าสู่ระบบ</a> · <a href="/register">สมัครสมาชิก</a></p>
+<p>หากเปลี่ยนอีเมลในบัญชีที่เปิดใช้งานแล้ว ให้เข้าสู่ระบบแล้วไปที่ <a href="/profile#account">ตั้งค่า → บัญชีและธีม</a> เพื่อส่งยืนยันไปยังอีเมลใหม่อีกครั้ง</p>
+</section>
+<%- include('partials/footer') %>

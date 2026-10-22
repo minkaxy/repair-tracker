@@ -1,0 +1,13 @@
+<%- include('partials/header',{title:'เลือกคอลัมน์'}) %>
+<section class="settings-page"><h1>คอลัมน์คิวงานและรายงาน</h1>
+<p><a href="/admin/settings">← ตั้งค่าระบบ</a> · <a href="/dashboard">คิวงาน</a> · <a href="/reports">รายงาน</a></p>
+<p class="hint">ใช้กับหน้าคิวงานของทีมงานและหน้ารายงานทุกบัญชีที่มีสิทธิ์เข้าถึง เลือกอย่างน้อย 1 คอลัมน์ต่อหน้า การตั้งค่านี้ไม่เปลี่ยนหน้ารายการของลูกค้าและไฟล์ Export CSV</p>
+<% if(saved){ %><p class="success">บันทึกคอลัมน์แล้ว</p><% } %>
+<% if(error){ %><p class="error"><%= error %></p><% } %>
+<form method="POST" class="card-form"><input type="hidden" name="csrf" value="<%= restoreToken %>">
+<div class="grid-2"><% for(const scope of ['queue','reports']){ %><fieldset><legend><%= scope==='queue'?'คิวงาน':'รายงาน' %></legend>
+<div class="quick-links"><button type="button" class="btn btn-outline" data-scope="<%= scope %>" data-check="yes">เลือกทั้งหมด</button><button type="button" class="btn btn-outline" data-scope="<%= scope %>" data-check="no">ยกเลิกทั้งหมด</button></div>
+<% columns[scope].forEach(key=>{ %><label class="checkbox-label"><input type="checkbox" name="<%= scope %>" value="<%= key %>" <%= selected[scope].includes(key)?'checked':'' %>><%= labels[key] %></label><% }) %>
+</fieldset><% } %></div><button class="btn btn-primary">บันทึกคอลัมน์</button></form></section>
+<script>document.querySelectorAll('[data-scope]').forEach(b=>b.addEventListener('click',()=>document.querySelectorAll('input[name="'+b.dataset.scope+'"]').forEach(c=>c.checked=b.dataset.check==='yes')));</script>
+<%- include('partials/footer') %>

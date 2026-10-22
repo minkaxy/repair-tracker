@@ -1,0 +1,132 @@
+<%- include('partials/header', { title: 'ชำระเงิน ' + repair.ticket_no }) %>
+
+<section class="form-page">
+  <h1>ชำระเงิน &mdash; <span class="ticket-no"><%= repair.ticket_no %></span></h1>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+
+  <div class="card-form">
+    <p style="margin:0">ค่าใช้จ่าย: <strong><%= repair.repair_fee ? Number(repair.repair_fee).toLocaleString('th-TH') + ' บาท' : 'ยังไม่ได้แจ้งค่าใช้จ่าย' %></strong></p>
+    <p style="margin:0">สถานะ: <span class="badge badge-payment-<%= repair.payment_status %>"><%= PAYMENT_STATUS_LABELS[repair.payment_status] %></span></p>
+    <% if (repair.payment_submitted_at) { %><p class="hint" style="margin:0">แจ้งโอนเมื่อ: <%= repair.payment_submitted_at %></p><% } %>
+    <% if (repair.payment_confirmed_at) { %><p class="hint" style="margin:0">ยืนยันรับเงินเมื่อ: <%= repair.payment_confirmed_at %></p><% } %>
+  </div>
+
+  <% if (bankName || bankAccountNumber) { %>
+    <div class="card-form">
+      <h3 style="margin:0">ข้อมูลบัญชีสำหรับโอนเงิน</h3>
+      <% if (bankName) { %><p style="margin:0">ธนาคาร: <%= bankName %></p><% } %>
+      <% if (bankAccountName) { %><p style="margin:0">ชื่อบัญชี: <%= bankAccountName %></p><% } %>
+      <% if (bankAccountNumber) { %><p style="margin:0">เลขบัญชี: <strong><%= bankAccountNumber %></strong></p><% } %>
+    </div>
+  <% } %>
+
+  <% if (slips && slips.length) { %>
+    <h3 class="section-title">สลิปที่แนบมา</h3>
+    <div class="photo-gallery">
+      <% slips.forEach(p => { %>
+        <% var isPdf = p.filename.toLowerCase().endsWith('.pdf'); %>
+        <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+          <% if (isPdf) { %>
+            <div class="photo-thumb pdf-thumb">📄 PDF</div>
+          <% } else { %>
+            <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="สลิปโอนเงิน" />
+          <% } %>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if (isOwner && repair.repair_fee && repair.payment_status !== 'confirmed') { %>
+    <form method="POST" action="/repair/<%= repair.id %>/payment/submit" enctype="multipart/form-data" class="card-form">
+      <h3 style="margin:0">อัปโหลดสลิปโอนเงิน</h3>
+      <label>ไฟล์สลิป (รูปภาพหรือ PDF)
+        <input type="file" name="payment_slip" accept="image/*,.pdf" required />
+      </label>
+      <button type="submit" class="btn btn-primary">ส่งหลักฐานการโอนเงิน</button>
+    </form>
+  <% } %>
+
+  <% if (canReceivePayment(repair) && ['unpaid','submitted'].includes(repair.payment_status) && !repair.status.startsWith('cancelled')) { %>
+    <form method="POST" action="/repair/<%= repair.id %>/payment/receive" class="card-form" onsubmit="return confirm('ยืนยันยอดรับเงินและปิดงานซ่อมนี้? ');">
+      <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+      <h3 style="margin:0">รับเงินและปิดงาน</h3>
+      <label>ยอดรับเงินทั้งหมด (บาท)<input type="number" name="received_amount" min="0.01" max="999999999.99" step="0.01" value="<%= repair.repair_fee || '' %>" placeholder="กรอกยอดรับเงินจริง" required /></label>
+      <div class="grid-2">
+        <label>Tracking ขาส่งกลับ (ไม่บังคับ)<input type="text" name="tracking_no" maxlength="200" value="<%= repair.tracking_no || '' %>" /></label>
+        <label>บริษัทขนส่ง (ไม่บังคับ)<select name="carrier"><option value="">-- เลือกบริษัทขนส่ง --</option><% CARRIERS.forEach(c => { %><option value="<%= c %>" <%= repair.carrier === c ? 'selected' : '' %>><%= c %></option><% }) %></select></label>
+      </div>
+      <p class="hint">กรอกยอดรับเงินทั้งหมดได้ทันทีโดยไม่ต้องกรอกหน้ารายงานผล ยอดนี้จะเป็นค่าใช้จ่ายสุดท้ายของงาน ระบบบันทึกผู้รับเงินและเวลา และปิดงานเป็นซ่อมเสร็จสิ้น แม้ไม่ระบุ Tracking</p>
+      <button type="submit" class="btn btn-primary">💰 บันทึกรับเงินและปิดงาน</button>
+    </form>
+  <% } %>
+
+  <% if (canReceivePayment(repair) && repair.payment_status === 'submitted' && !repair.status.startsWith('cancelled')) { %>
+    <div class="card-form">
+      <h3 style="margin:0">ตรวจสอบสลิปและปิดงาน</h3>
+      <div class="quick-links">
+        <form method="POST" action="/repair/<%= repair.id %>/payment/confirm" class="inline-form">
+          <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+          <button type="submit" class="btn btn-primary">✅ ยืนยันได้รับเงินและปิดงาน</button>
+        </form>
+        <form method="POST" action="/repair/<%= repair.id %>/payment/reject" class="inline-form">
+          <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+          <button type="submit" class="btn btn-outline">❌ สลิปไม่ถูกต้อง ขอใหม่</button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (canManage && repair.payment_status === 'confirmed') { %>
+    <div class="card-form">
+      <h3 style="margin:0"><%= repair.payment_closes_job ? "✅ รับเงินและปิดงานแล้ว — เพิ่ม Tracking ได้หากมี" : "✅ ยืนยันการชำระเงินแล้ว — กรอกข้อมูลจัดส่งกลับได้เลย" %></h3>
+      <p class="hint"><%= repair.status === 'completed' ? 'ซ่อมเสร็จสิ้น — งานนี้ไม่แสดงในคิวงานแล้ว ดูย้อนหลังได้ในรายงาน' : 'รับเงินแล้ว — งานยังอยู่ในคิวจนกว่าจะกรอกเลข Tracking ขาส่งกลับ' %></p>
+      <form method="POST" action="/repair/<%= repair.id %>/payment/tracking" class="card-form" style="padding:0;border:0;background:none">
+        <div class="grid-2">
+          <label>เลข Tracking (ขาส่งกลับ)
+            <input type="text" name="tracking_no" value="<%= repair.tracking_no || '' %>" placeholder="เช่น TH1234567890" />
+          </label>
+          <label>บริษัทขนส่ง (ขากลับ)
+            <select name="carrier">
+              <option value="">-- เลือกบริษัทขนส่ง --</option>
+              <% CARRIERS.forEach(c => { %>
+                <option value="<%= c %>" <%= repair.carrier === c ? 'selected' : '' %>><%= c %></option>
+              <% }) %>
+            </select>
+          </label>
+        </div>
+        <label class="checkbox-label">
+          <input type="checkbox" name="outbound_is_dropoff" id="pay_dropoff_checkbox" value="on" <%= repair.outbound_is_dropoff ? 'checked' : '' %> />
+          ส่งกลับแบบ Drop Off (นำไปฝากส่งที่สาขา/จุดรับพัสดุของขนส่งเอง)
+        </label>
+        <div id="pay_dropoff_fields" class="dropoff-subfields <%= repair.outbound_is_dropoff ? '' : 'hidden' %>">
+          <label>เลือกขนส่งสำหรับ Drop Off
+            <select name="outbound_dropoff_carrier">
+              <option value="">-- เลือกบริษัทขนส่ง --</option>
+              <% CARRIERS.forEach(c => { %>
+                <option value="<%= c %>" <%= repair.outbound_dropoff_carrier === c ? 'selected' : '' %>><%= c %></option>
+              <% }) %>
+            </select>
+          </label>
+        </div>
+        <script>
+          (function () {
+            var checkbox = document.getElementById('pay_dropoff_checkbox');
+            var fields = document.getElementById('pay_dropoff_fields');
+            if (!checkbox || !fields) return;
+            checkbox.addEventListener('change', function () {
+              fields.classList.toggle('hidden', !checkbox.checked);
+            });
+          })();
+        </script>
+        <button type="submit" class="btn btn-primary">บันทึกข้อมูลจัดส่งกลับ</button>
+      </form>
+      <% if (repair.outbound_tracking_filled_at) { %>
+        <p class="hint" style="margin:0">กรอกข้อมูลจัดส่งเมื่อ: <%= repair.outbound_tracking_filled_at %></p>
+      <% } %>
+    </div>
+  <% } %>
+
+  <p class="back-link"><a href="/repair/<%= repair.id %>">&larr; กลับไปหน้ารายละเอียด</a></p>
+</section>
+
+<%- include('partials/footer') %>

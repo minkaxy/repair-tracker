@@ -1,0 +1,13 @@
+services:
+  repair-tracker:
+    build: .
+    image: repair-tracker:latest
+    container_name: repair-tracker
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      # Persist the SQLite database and uploaded repair photos outside the container
+      - ./data:/app/data

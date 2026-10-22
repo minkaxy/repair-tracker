@@ -1,0 +1,120 @@
+<%- include('partials/header', { title: 'แจ้งซ่อมใหม่' }) %>
+
+<link rel="stylesheet" href="/repair-intake.css">
+<section class="form-page repair-intake">
+  <% if (shopName || shopAddress || shopPhone) { %>
+    <div class="shop-info-banner">
+      <% if (shopName) { %><p class="shop-info-name"><%= shopName %></p><% } %>
+      <% if (shopAddress) { %><p class="shop-info-line">📍 <%= shopAddress %></p><% } %>
+      <% if (shopPhone) { %><p class="shop-info-line">📞 <%= shopPhone %></p><% } %>
+    </div>
+  <% } %>
+
+  <h1><%= form.is_walk_in === '1' ? 'รับงานลูกค้า Walk-in' : 'แจ้งซ่อมสินค้า' %></h1>
+  <% if (currentUser && ['admin','staff'].includes(currentUser.role)) { %>
+    <nav class="quick-links intake-tabs" aria-label="ประเภทงาน"><a class="btn btn-outline" href="/repair/new?walk_in=1">ลูกค้า Walk-in (ไม่สร้างบัญชี)</a><a class="btn btn-outline" href="/repair/new">แจ้งซ่อมปกติ</a></nav>
+  <% } %>
+  <% if(form.is_walk_in === '1') { %><p class="hint intake-intro">กรอกชื่อ เบอร์โทร และอาการเสียได้เลย ไม่ต้องสมัครสมาชิก งานนี้จะมอบหมายให้เจ้าหน้าที่ผู้เปิดงาน เพิ่มอีเมลเพื่อรับข่าวความคืบหน้าได้ โดยไม่ต้องสมัครสมาชิก</p><% } %>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <form method="POST" action="/repair/new" enctype="multipart/form-data" class="card-form">
+    <input type="hidden" name="is_walk_in" value="<%= form.is_walk_in === '1' ? '1' : '0' %>" />
+    <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+    <h3 class="intake-heading"><span>01</span> ข้อมูลลูกค้า</h3>
+    <div <%= form.is_walk_in === '1' ? 'hidden' : '' %>><label>เลือกข้อมูลติดต่อ<select name="contact_source" id="contact_source"><option value="manual" <%= form.contact_source!=='saved'?'selected':'' %>>กรอกเองสำหรับงานนี้</option><option value="saved" <%= form.contact_source==='saved'?'selected':'' %> <%= personalDefaults.address && personalDefaults.first_name && personalDefaults.last_name && personalDefaults.phone?'':'disabled' %>>ใช้ข้อมูลจากหน้าตั้งค่า</option></select></label>
+    <p class="hint"><a href="/profile#contact" target="_blank" rel="noopener">ตั้งค่าข้อมูลติดต่อเริ่มต้น</a> หลังบันทึกให้รีเฟรชหน้านี้ก่อนเริ่มกรอกงาน</p></div>
+    <div class="grid-2">
+      <label>ชื่อ
+        <input type="text" name="first_name" value="<%= form.first_name || '' %>" required />
+      </label>
+      <label>นามสกุล
+        <input type="text" name="last_name" value="<%= form.last_name || '' %>" <%= form.is_walk_in === '1' ? '' : 'required' %> />
+      </label>
+    </div>
+    <label>เบอร์โทรศัพท์
+      <input type="tel" name="phone" value="<%= form.phone || '' %>" required />
+    </label>
+    <% if(form.is_walk_in === '1') { %>
+    <label>E-Mail ลูกค้า <small>(ไม่บังคับ)</small>
+      <input type="email" name="walk_in_email" maxlength="254" autocomplete="email" value="<%= form.walk_in_email || '' %>" placeholder="customer@example.com">
+      <small class="hint">ส่งอีเมลแจ้งรับงานและความคืบหน้าตามการตั้งค่าแจ้งเตือนของร้าน</small>
+    </label>
+    <% } %>
+    <%- include('partials/social_fields', { socialForm: form }) %>
+    <label>ที่อยู่ (ผู้แจ้งซ่อม)
+      <textarea name="address" rows="3" <%= form.is_walk_in === '1' ? '' : 'required' %>><%= form.address || '' %></textarea>
+    </label>
+    <label>อาการที่ส่งซ่อม
+      <textarea name="issue" rows="4" required><%= form.issue || '' %></textarea>
+    </label>
+
+    <h3 class="intake-heading"><span>02</span> วิธีรับสินค้าคืน</h3>
+    <div <%= form.is_walk_in === '1' ? 'hidden' : '' %>><label>เลือกข้อมูลส่งกลับ<select name="return_source" id="return_source"><option value="manual" <%= form.return_source!=='saved'?'selected':'' %>>กรอกเองสำหรับงานนี้</option><option value="saved" <%= form.return_source==='saved'?'selected':'' %> <%= personalDefaults.return_address?'':'disabled' %>>ใช้ข้อมูลจากหน้าตั้งค่า</option></select></label></div>
+    <div class="return-options" role="group" aria-label="วิธีรับสินค้าคืน">
+    <% if(form.is_walk_in === '1') { %>
+      <label class="return-option"><input type="radio" name="return_shipping_method" value="pickup" id="return_method_pickup" <%= !form.return_shipping_method || form.return_shipping_method==='pickup'?'checked':'' %>><span><strong>รับคืนที่ร้าน</strong><small>ลูกค้ามารับด้วยตนเอง</small></span></label>
+    <% } %>
+      <label class="return-option"><input type="radio" name="return_shipping_method" value="standard" id="return_method_standard" <%= form.return_shipping_method==='standard' || (!form.return_shipping_method && form.is_walk_in!=='1')?'checked':'' %>><span><strong>ส่งกลับ</strong><small>จัดส่งถึงที่อยู่ลูกค้า</small></span></label>
+      <label class="return-option"><input type="radio" name="return_shipping_method" value="dropoff" id="return_method_dropoff" <%= form.return_shipping_method==='dropoff'?'checked':'' %>><span><strong>Drop Off</strong><small>รับที่จุดรับพัสดุของขนส่ง</small></span></label>
+    </div>
+    <label id="return_address_wrap">ข้อมูลผู้รับและที่อยู่สำหรับส่งกลับ<textarea name="return_address" id="return_address_field" rows="4"><%= form.return_address || '' %></textarea></label>
+    <div id="return_dropoff_fields" class="dropoff-subfields hidden">
+      <label>บริษัทขนส่งที่ต้องการรับ Drop Off
+        <select name="return_preferred_dropoff_carrier">
+          <option value="">-- เลือกบริษัทขนส่ง --</option>
+          <% CARRIERS.forEach(c => { %>
+            <option value="<%= c %>" <%= form.return_preferred_dropoff_carrier === c ? 'selected' : '' %>><%= c %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>อัปโหลดภาพใบปะหน้า (ถ้ามี)
+        <input type="file" name="return_dropoff_label" accept="image/*,.pdf" />
+      </label>
+      <p class="hint">รองรับไฟล์รูปภาพหรือ PDF &mdash; เจ้าหน้าที่จะยืนยันจุด Drop Off ที่แน่นอนให้อีกครั้งก่อนจัดส่ง</p>
+    </div>
+    <h3 class="intake-heading"><span>03</span> ข้อมูลการจัดส่งสินค้ามาซ่อม <small>(ถ้ามี)</small></h3>
+    <p class="hint">นำเครื่องมาส่งที่ร้าน เว้นข้อมูลส่วนนี้ได้ หากส่งพัสดุให้ระบุ Tracking และบริษัทขนส่ง</p>
+    <div class="grid-2">
+      <label>เลข Tracking (ขาส่งเข้ามาซ่อม)
+        <input type="text" name="inbound_tracking_no" value="<%= form.inbound_tracking_no || '' %>" placeholder="เช่น TH1234567890" />
+      </label>
+      <label>บริษัทขนส่ง
+        <select name="inbound_carrier">
+          <option value="">-- เลือกบริษัทขนส่ง --</option>
+          <% CARRIERS.forEach(c => { %>
+            <option value="<%= c %>" <%= form.inbound_carrier === c ? 'selected' : '' %>><%= c %></option>
+          <% }) %>
+        </select>
+      </label>
+    </div>
+
+    <label>รูปภาพสินค้าที่ส่งซ่อม (ไม่บังคับ, สูงสุด 5 รูป)
+      <input type="file" name="photos" accept="image/*" multiple />
+    </label>
+    <button type="submit" class="btn btn-primary intake-submit"><%= form.is_walk_in === '1' ? 'บันทึกงาน Walk-in' : 'ส่งข้อมูลแจ้งซ่อม' %></button>
+  </form>
+</section>
+
+<script>
+(function(){
+const defaults=<%- JSON.stringify(personalDefaults).replace(/</g,'\\u003c') %>;
+function bind(source,keys){
+ const selector=document.getElementById(source),fields=keys.flatMap(key=>Array.from(document.querySelectorAll('[name="'+key+'"]')));
+ let manual=null;
+ function read(){return fields.map(f=>({value:f.value,checked:f.checked}));}
+ function sync(initial){
+  const saved=<%- form.is_walk_in === '1' ? 'false' : "selector.value==='saved'" %>;
+  if(saved){if(!initial)manual=read();fields.forEach(f=>{if(f.type==='radio')f.checked=f.value===defaults[f.name];else f.value=defaults[f.name] || '';});}
+  else if(manual){fields.forEach((f,i)=>{f.value=manual[i].value;f.checked=manual[i].checked;});manual=null;}
+  fields.forEach(f=>{f.disabled=false;f.readOnly=saved;if(f.tagName==='SELECT'||f.type==='radio')f.disabled=saved;});
+  document.getElementById('social_channel').dispatchEvent(new Event('change'));
+  const socialInput=document.querySelector('[name="social_contact_name"]');if(source==='contact_source')socialInput.readOnly=saved;
+  document.getElementById('return_method_standard').dispatchEvent(new Event('change'));
+ }
+ selector.addEventListener('change',()=>sync(false));sync(true);
+}
+bind('contact_source',['first_name','last_name','phone','address','social_channel','social_other','social_contact_name']);
+bind('return_source',['return_address','return_shipping_method','return_preferred_dropoff_carrier']);
+})();
+</script>
+<script src="/repair-intake.js"></script>
+<%- include('partials/footer') %>

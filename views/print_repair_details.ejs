@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>พิมพ์รายละเอียดงาน 4×6</title><link rel="stylesheet" href="/print-repair-details.css?v=1"></head>
+<body data-preference-key="<%= preferenceKey %>">
+<div class="workspace"><aside class="controls"><a href="/repair/<%= repairId %>">← กลับรายละเอียดงาน</a><h1>พิมพ์รายละเอียดงาน</h1><p>ขนาด 4 × 6 นิ้ว (101.6 × 152.4 มม.)</p>
+<fieldset><legend>เลือกข้อมูลที่ต้องการพิมพ์</legend><div class="actions"><button type="button" id="select-all">เลือกทั้งหมด</button><button type="button" id="select-none">ล้างทั้งหมด</button></div>
+<% fields.forEach(f=>{ %><label class="choice"><input type="checkbox" name="field" value="<%= f.id %>" <%= f.selected?'checked':'' %>><%= f.label %></label><% }) %></fieldset>
+<label>ขนาดตัวอักษร<select id="font-size"><option value="10">เล็ก · 10 pt</option><option value="11" selected>ปกติ · 11 pt</option><option value="12">ใหญ่ · 12 pt</option><option value="14">ใหญ่มาก · 14 pt</option></select></label>
+<div class="actions"><button type="button" id="save-settings">จำตัวเลือกนี้</button><button type="button" id="reset-settings">ค่าเริ่มต้น</button></div><p id="saved-status" role="status"></p>
+<button type="button" id="print-button" class="primary" disabled>พิมพ์ / บันทึกเป็น PDF</button><p id="print-status" role="status"></p>
+<p class="hint">ในหน้าพิมพ์เลือกกระดาษ 4×6 นิ้ว แนวตั้ง ขนาดจริง 100% และปิดหัว/ท้ายกระดาษของเบราว์เซอร์ ข้อมูลยาวจะต่อในใบถัดไป ไม่ตัดข้อความ</p><p class="hint">ตัวเลือกที่จำไว้ใช้กับบัญชีนี้ในเบราว์เซอร์นี้เท่านั้น ไม่บันทึกข้อมูลลูกค้าลงเบราว์เซอร์</p></aside>
+<main class="preview"><h2 class="screen-only">ตัวอย่างก่อนพิมพ์</h2><div id="pages" aria-live="polite"></div></main></div>
+<div id="source" hidden><% fields.forEach(f=>{ %><section data-field="<%= f.id %>" data-default="<%= f.selected?'1':'0' %>"><h3><%= f.label %></h3><p><%= f.value %></p></section><% }) %></div>
+<noscript>กรุณาเปิด JavaScript เพื่อเลือกข้อมูลและจัดหน้าก่อนพิมพ์</noscript><script src="/print-repair-details.js?v=1" defer></script></body></html>

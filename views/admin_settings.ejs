@@ -1,0 +1,282 @@
+<%- include('partials/header', { title: 'ตั้งค่าระบบ (แอดมิน)' }) %>
+
+<section class="settings-page">
+  <h1>ตั้งค่าระบบ</h1>
+  <% if (saved === 'logo') { %><p class="success">อัปโหลดโลโก้เรียบร้อยแล้ว</p><% } %>
+  <% if (saved === 'favicon') { %><p class="success">อัปโหลด favicon เรียบร้อยแล้ว</p><% } %>
+  <% if (saved === 'homepage') { %><p class="success">บันทึกข้อมูลหน้าแรกเรียบร้อยแล้ว</p><% } %>
+  <% if (saved === 'bank') { %><p class="success">บันทึกข้อมูลบัญชีเรียบร้อยแล้ว</p><% } %>
+  <% if (saved === 'smtp') { %><p class="success">บันทึกการตั้งค่าอีเมลเรียบร้อยแล้ว</p><% } %>
+  <% if (saved === 'line') { %><p class="success">บันทึกการตั้งค่า LINE เรียบร้อยแล้ว</p><% } %>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+
+  <div class="settings-layout">
+    <nav class="settings-nav">
+      <a class="settings-nav-item" href="/admin/columns">▦ คอลัมน์คิวงาน / รายงาน</a>
+      <a class="settings-nav-item" href="/admin/line-menus">☰ เมนู LINE OA</a>
+      <button type="button" class="settings-nav-item active" data-target="branding">🏠 หน้าแรก &amp; โลโก้</button>
+      <button type="button" class="settings-nav-item" data-target="bank">🏦 บัญชีธนาคาร</button>
+      <button type="button" class="settings-nav-item" data-target="email">📧 อีเมล (SMTP)</button>
+      <button type="button" class="settings-nav-item" data-target="line">💬 LINE</button>
+      <a class="settings-nav-item" href="/admin/notifications">✉️ ข้อความแจ้งเตือน / URL เว็บไซต์</a>
+      <button type="button" class="settings-nav-item" data-target="data">🗄️ ข้อมูลระบบ</button>
+    </nav>
+
+    <div class="settings-content">
+      <div id="section-branding" class="settings-section">
+        <div class="card-form">
+          <h3 style="margin:0">ข้อมูลร้านและข้อความหน้าแรก</h3>
+          <p class="hint">
+            ชื่อ/ที่อยู่/เบอร์โทรร้าน จะแสดงที่ด้านบนของหน้าแจ้งซ่อม และใช้เป็นข้อมูล "ผู้รับ" บนใบปะหน้า
+            สำหรับส่งสินค้ามาซ่อม ส่วนชื่อร้านยังใช้เป็นหัวข้อหน้าแรกและชื่อแบรนด์แทนโลโก้เมื่อยังไม่ได้
+            อัปโหลดโลโก้ด้วย
+          </p>
+          <form method="POST" action="/admin/settings/homepage" class="card-form" style="padding:0;border:0;background:none">
+            <label>ชื่อร้าน
+              <input type="text" name="shop_name" value="<%= shopName || '' %>" placeholder="เช่น ร้านซ่อมมือถือสมชาย" />
+            </label>
+            <label>ที่อยู่ร้าน
+              <textarea name="shop_address" rows="2" placeholder="บ้านเลขที่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด รหัสไปรษณีย์"><%= shopAddress || '' %></textarea>
+            </label>
+            <label>เบอร์โทรร้าน
+              <input type="tel" name="shop_phone" value="<%= shopPhone || '' %>" placeholder="เช่น 02-123-4567" />
+            </label>
+            <label>ข้อความหน้าแรก
+              <textarea name="homepage_message" rows="3" placeholder="เช่น รับซ่อมมือถือ แท็บเล็ต โน้ตบุ๊ก บริการรวดเร็ว ราคายุติธรรม"><%= homepageMessage || '' %></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary">บันทึก</button>
+          </form>
+        </div>
+
+        <div class="card-form">
+          <h3 style="margin:0">โลโก้เว็บไซต์</h3>
+          <p class="hint">แสดงที่มุมซ้ายบนของทุกหน้า แนะนำไฟล์พื้นหลังโปร่งใส (PNG) ความสูงประมาณ 40-60px</p>
+          <% if (siteLogo) { %>
+            <div class="branding-preview">
+              <img src="/branding/<%= siteLogo %>" alt="โลโก้ปัจจุบัน" />
+            </div>
+          <% } else { %>
+            <p class="hint">ยังไม่ได้ตั้งค่าโลโก้ — ใช้ชื่อร้าน (หรือ "ระบบแจ้งซ่อมสินค้า" ถ้ายังไม่ได้ตั้งชื่อร้าน) เป็นค่าเริ่มต้น</p>
+          <% } %>
+          <form method="POST" action="/admin/settings/logo" enctype="multipart/form-data" class="inline-track" style="padding:0;border:0;background:none">
+            <label style="flex:1">เลือกไฟล์โลโก้ (png, jpg, webp, svg)
+              <input type="file" name="logo" accept="image/*" required />
+            </label>
+            <button type="submit" class="btn btn-primary">อัปโหลด</button>
+          </form>
+          <% if (siteLogo) { %>
+            <form method="POST" action="/admin/settings/logo/reset" class="inline-form">
+              <button type="submit" class="link-btn danger">ลบโลโก้ (ใช้ค่าเริ่มต้น)</button>
+            </form>
+          <% } %>
+        </div>
+
+        <div class="card-form">
+          <h3 style="margin:0">Favicon</h3>
+          <p class="hint">ไอคอนที่แสดงบนแท็บเบราว์เซอร์ แนะนำไฟล์สี่เหลี่ยมจัตุรัส เช่น 32x32 หรือ 64x64 พิกเซล (png, ico)</p>
+          <% if (siteFavicon) { %>
+            <div class="branding-preview">
+              <img src="/branding/<%= siteFavicon %>" alt="Favicon ปัจจุบัน" style="width:32px;height:32px" />
+            </div>
+          <% } else { %>
+            <p class="hint">ยังไม่ได้ตั้งค่า favicon — ใช้ไอคอนเริ่มต้นของเบราว์เซอร์</p>
+          <% } %>
+          <form method="POST" action="/admin/settings/favicon" enctype="multipart/form-data" class="inline-track" style="padding:0;border:0;background:none">
+            <label style="flex:1">เลือกไฟล์ favicon (png, ico, svg)
+              <input type="file" name="favicon" accept="image/*,.ico" required />
+            </label>
+            <button type="submit" class="btn btn-primary">อัปโหลด</button>
+          </form>
+          <% if (siteFavicon) { %>
+            <form method="POST" action="/admin/settings/favicon/reset" class="inline-form">
+              <button type="submit" class="link-btn danger">ลบ favicon (ใช้ค่าเริ่มต้น)</button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+
+      <div id="section-bank" class="settings-section hidden">
+        <div class="card-form">
+          <h3 style="margin:0">ข้อมูลบัญชีสำหรับรับชำระเงิน</h3>
+          <p class="hint">แสดงในหน้าชำระเงินให้ลูกค้าโอนเงินค่าซ่อม</p>
+          <form method="POST" action="/admin/settings/bank" class="card-form" style="padding:0;border:0;background:none">
+            <label>ธนาคาร
+              <input type="text" name="bank_name" value="<%= bankName || '' %>" placeholder="เช่น ธนาคารกสิกรไทย" />
+            </label>
+            <label>ชื่อบัญชี
+              <input type="text" name="bank_account_name" value="<%= bankAccountName || '' %>" placeholder="เช่น บริษัท ตัวอย่าง จำกัด" />
+            </label>
+            <label>เลขบัญชี
+              <input type="text" name="bank_account_number" value="<%= bankAccountNumber || '' %>" placeholder="เช่น 123-4-56789-0" />
+            </label>
+            <button type="submit" class="btn btn-primary">บันทึก</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="section-email" class="settings-section hidden">
+        <div class="card-form">
+          <h3 style="margin:0">การตั้งค่าอีเมล (SMTP)</h3>
+          <p class="hint">ใช้สำหรับส่งอีเมลแจ้งเตือนไปหาลูกค้า (ยืนยันรับเรื่อง, อัปเดตสถานะ, รายงานผล ฯลฯ) หากไม่กรอก ระบบจะจำลองการส่ง (dry-run) แทนการส่งจริง — ค่าที่กรอกที่นี่มีผลก่อน .env เสมอ</p>
+          <form method="POST" action="/admin/settings/smtp" class="card-form" style="padding:0;border:0;background:none">
+            <div class="grid-2">
+              <label>SMTP Host
+                <input type="text" name="smtp_host" value="<%= smtpHost || '' %>" placeholder="เช่น smtp.gmail.com" />
+              </label>
+              <label>SMTP Port
+                <input type="number" name="smtp_port" value="<%= smtpPort || '587' %>" placeholder="587" />
+              </label>
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" name="smtp_secure" <%= smtpSecure ? 'checked' : '' %> />
+              ใช้ SSL/TLS (เปิดถ้าใช้พอร์ต 465)
+            </label>
+            <label>SMTP Username
+              <input type="text" name="smtp_user" value="<%= smtpUser || '' %>" placeholder="เช่น your-email@gmail.com" />
+            </label>
+            <label>SMTP Password
+              <input type="password" name="smtp_pass" placeholder="<%= smtpPassSet ? 'ตั้งค่าไว้แล้ว — เว้นว่างไว้เพื่อใช้ค่าเดิม' : 'กรอกรหัสผ่าน/App Password' %>" />
+            </label>
+            <label>อีเมลผู้ส่ง (From) ที่ลูกค้าจะเห็น
+              <input type="text" name="smtp_from" value="<%= smtpFrom || '' %>" placeholder="เช่น ร้านซ่อม <no-reply@yourshop.com>" />
+            </label>
+            <label>อีเมลรับแจ้งเตือนภายใน (Admin Email)
+              <input type="email" name="admin_email" value="<%= adminEmail || '' %>" placeholder="เช่น staff@yourshop.com" />
+            </label>
+            <p class="hint">อีเมลนี้จะได้รับแจ้งเตือนเมื่อมีรายการแจ้งซ่อมใหม่, พัสดุถึงร้าน, มีปัญหาการจัดส่ง, หรือลูกค้าโอนเงิน</p>
+            <button type="submit" class="btn btn-primary">บันทึก</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="section-line" class="settings-section hidden">
+        <div class="card-form">
+          <h3>ข้อความตอบกลับอัตโนมัติ</h3>
+          <p>ระบบส่ง User ID อัตโนมัติเฉพาะข้อความแรกในแชทส่วนตัว และจำประวัติไว้เมื่อเริ่มแอปใหม่ ลูกค้ากด “ขอ User ID” ใต้ข้อความ หรือพิมพ์ “ขอ User ID” เพื่อขออีกครั้งได้</p>
+          <form method="POST" action="/admin/settings/line/auto-reply" class="card-form">
+            <input type="hidden" name="settings_token" value="<%= restoreToken %>">
+            <label><input type="checkbox" name="enabled" <%= lineAutoReply.enabled?'checked':'' %>> เปิดข้อความตอบกลับอัตโนมัติสำหรับข้อความทั่วไป</label>
+            <label>ข้อความตอบกลับ<textarea name="text" rows="5" maxlength="4000" placeholder="ขอบคุณที่ติดต่อร้าน เจ้าหน้าที่จะตอบกลับโดยเร็วครับ"><%= lineAutoReply.text %></textarea></label>
+            <p class="hint">เมื่อเปิด จะตอบทุกข้อความทั่วไป ครั้งแรกแนบข้อความนี้ต่อท้าย User ID การกดเมนูใช้คำตอบของเมนูนั้น ปิดตัวเลือกนี้แล้วปุ่มและคำสั่งขอ User ID ยังใช้ได้</p>
+            <button class="btn btn-primary">บันทึกการตอบกลับอัตโนมัติ</button>
+          </form>
+          <a class="btn btn-outline" href="/admin/line-menus">ตั้งช่อง Rich Menu เป็น “ขอ User ID”</a>
+          <p class="hint">เลือกประเภท “ขอ User ID ของลูกค้า” ในช่องที่ต้องการ แล้วเผยแพร่เมนูใหม่ หากเปิดข้อความตอบกลับใน LINE OA Manager ด้วย อาจได้รับข้อความซ้ำ ควรเลือกให้ระบบใดระบบหนึ่งตอบ</p>
+        </div>
+        <div class="card-form">
+          <h3>LINE Official Account ของร้าน</h3>
+          <p class="hint">@ID นี้ใช้ให้ลูกค้าเพิ่มเพื่อน แยกจาก User ID (U…) ของ Admin ที่รับแจ้งเตือน และไม่เปลี่ยน Token/Secret</p>
+          <form method="POST" action="/admin/settings/line/oa" enctype="multipart/form-data" class="card-form">
+            <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+            <label>LINE OA ID ของร้าน<input name="line_oa_id" value="<%= lineOaId %>" placeholder="@728ljudx" maxlength="65" required /></label>
+            <label>ชื่อบัญชีร้าน<input name="line_oa_name" value="<%= lineOaName %>" maxlength="100" /></label>
+            <label>QR Code ที่แสดง<select name="line_oa_qr_mode"><option value="auto" <%= lineOaQrMode==='auto'?'selected':'' %>>ระบบสร้างจาก LINE OA ID</option><option value="upload" <%= lineOaQrMode==='upload'?'selected':'' %>>ใช้รูป QR ที่ Admin อัปโหลด</option></select></label>
+            <label>อัปโหลดรูป QR (PNG/JPG/WebP ไม่เกิน 3 MB)<input type="file" name="line_oa_qr" accept="image/png,image/jpeg,image/webp" /></label>
+            <p class="hint">เว้นช่องไฟล์ไว้เพื่อเก็บรูปเดิม หากเปลี่ยน OA ID และใช้รูปอัปโหลด กรุณาอัปโหลด QR ของบัญชีใหม่ด้วย ระบบไม่ได้ตรวจว่า QR ในรูปตรงกับ ID หรือไม่</p>
+            <button class="btn btn-primary">บันทึก LINE OA / QR</button>
+          </form>
+          <form method="POST" action="/admin/settings/line/oa-import" onsubmit="return confirm('ดึงชื่อและ ID จาก Token ที่บันทึกไว้ แล้วเปลี่ยนเป็น QR ที่ระบบสร้าง?')">
+            <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
+            <button class="btn btn-outline">ดึงชื่อ / ID จาก LINE OA และสร้าง QR</button>
+          </form>
+          <p class="hint">บันทึก Channel Access Token ด้านล่างก่อนดึงข้อมูล ระบบอ่านชื่อและ Basic ID จาก LINE API แล้วสร้าง QR เพิ่มเพื่อนเอง ไม่ได้ดาวน์โหลดรูป QR จาก LINE และไม่ส่งข้อความ</p>
+        </div>
+        <%- include('partials/line_oa') %>
+        <div class="card-form">
+          <h3 style="margin:0">การตั้งค่า LINE</h3>
+          <p class="hint">
+            ใช้ LINE Messaging API สำหรับแจ้งเตือนลูกค้าและทีมงาน (LINE Notify ปิดให้บริการไปแล้วตั้งแต่
+            31 มี.ค. 2025) สร้าง LINE Official Account + Messaging API channel ได้ฟรีที่
+            <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers Console</a>
+            แล้วนำ Channel access token และ Channel secret มากรอกด้านล่าง — ค่าที่กรอกที่นี่มีผลก่อน .env เสมอ
+          </p>
+          <form method="POST" action="/admin/settings/line" class="card-form" style="padding:0;border:0;background:none">
+            <label>Channel Access Token
+              <input type="password" name="line_channel_access_token" placeholder="<%= lineTokenSet ? 'ตั้งค่าไว้แล้ว — เว้นว่างไว้เพื่อใช้ค่าเดิม' : 'วาง Channel Access Token ที่นี่' %>" />
+            </label>
+            <label>Channel Secret
+              <input type="password" name="line_channel_secret" placeholder="<%= lineSecretSet ? 'ตั้งค่าไว้แล้ว — เว้นว่างไว้เพื่อใช้ค่าเดิม' : 'วาง Channel Secret ที่นี่' %>" />
+            </label>
+            <label>LINE User ID ของแอดมิน/ทีมงาน (รับแจ้งเตือนงานใหม่)
+              <input type="text" name="line_admin_user_id" value="<%= lineAdminUserId || '' %>" placeholder="เช่น U4af4980629..." />
+            </label>
+            <div class="hint">
+              <p><strong>LINE User ID เป็นรหัส U ตามด้วยตัวเลข/ตัวอักษร a–f อีก 32 ตัว</strong> ไม่ใช่ชื่อแสดงผล, LINE ID ที่ใช้ค้นหาเพื่อน หรือ @ID ของร้าน</p>
+              <p><strong>วิธีที่ 1: รับ ID ของตัวเองจาก LINE Developers</strong></p>
+              <ol>
+                <li>เปิด LINE Developers Console แล้วเลือก Messaging API channel ของร้านที่ใช้ Token นี้</li>
+                <li>เปิด <strong>Basic settings → Your user ID</strong> แล้วคัดลอกรหัสทั้งหมดมาวางช่องด้านบน</li>
+                <li>หากไม่พบ Your user ID ต้องผูก Business ID กับบัญชี LINE ของตนเองก่อน รหัสนี้เป็นของผู้ที่เข้าสู่ Console ไม่ใช่ของลูกค้าคนอื่น</li>
+                <li>เพิ่มเพื่อน LINE OA ของร้าน บันทึก แล้วกด “ส่งข้อความทดสอบถึง LINE Admin”</li>
+              </ol>
+              <p><strong>วิธีที่ 2: รับ ID ผ่านแชทส่วนตัวกับ LINE OA</strong></p>
+              <ol>
+                <li>บันทึก Channel Access Token และ Channel Secret ก่อน ทั้งสองค่าต้องมาจาก Messaging API channel เดียวกัน</li>
+                <li>ตั้งเว็บไซต์เป็น HTTPS ที่ LINE เข้าถึงจากอินเทอร์เน็ตได้ นำ URL <code><%= lineWebhookUrl %></code> ไปใส่ Messaging API → Webhook settings</li>
+                <li>กด Verify ให้ผ่าน แล้วเปิด <strong>Use webhook</strong> การกด Verify อย่างเดียวไม่ได้ส่ง User ID กลับมา</li>
+                <li>เพิ่มเพื่อน OA ของร้าน แล้วส่งข้อความ เช่น “ขอไอดี” ในแชทส่วนตัว หากเป็นเพื่อนอยู่แล้วให้ส่งข้อความใหม่ ไม่ต้องลบเพื่อน</li>
+                <li>คัดลอกรหัส U… จากข้อความตอบกลับอัตโนมัติมาวาง แล้วกดบันทึก ระบบนี้ไม่ตอบ User ID ในกลุ่ม</li>
+              </ol>
+              <p>หากไม่มีข้อความตอบกลับ ให้ดู “รับ Webhook ล่าสุด” และ “ตอบกลับล่าสุด” ด้านล่าง ถ้า Verify ผ่านแต่ตอบกลับไม่สำเร็จ ให้กดตรวจ Token เพราะ Verify ไม่ได้ยืนยันว่า Token ส่งข้อความได้</p>
+              <p>ID ออกแยกตาม Provider ควรรับจาก OA/channel ที่ตั้งค่าใช้งานนี้ ลูกค้าแต่ละคนต้องใช้ ID ของตัวเองและบันทึกในหน้าโปรไฟล์</p>
+              <a href="https://developers.line.biz/en/docs/messaging-api/getting-user-ids/" target="_blank" rel="noopener">คู่มือรับ User ID จาก LINE</a>
+            </div>
+            <button type="submit" class="btn btn-primary">บันทึก</button>
+          </form>
+        </div>
+        <div class="card-form">
+          <h3>ตรวจสอบ LINE และ Webhook</h3>
+          <p>Webhook URL: <code><%= lineWebhookUrl %></code></p>
+          <p class="hint">ใช้ HTTPS ที่ LINE เข้าถึงจากอินเทอร์เน็ตได้ บันทึก URL ใน LINE Developers Console แล้วกด Verify และเปิด Use webhook โดยใช้ Secret และ Token จาก channel เดียวกัน</p>
+          <% if(lineResult) { %><p role="status"><%= lineResult %></p><% } %>
+          <form method="POST" action="/admin/settings/line/check" class="inline-form"><input type="hidden" name="settings_token" value="<%= restoreToken %>" /><button class="btn btn-outline">ตรวจ Token / ชื่อบัญชี (ไม่ส่งข้อความ)</button></form>
+          <form method="POST" action="/admin/settings/line/test" onsubmit="return confirm('ส่งข้อความทดสอบจริงไปยัง LINE Admin ที่ตั้งไว้?')"><input type="hidden" name="settings_token" value="<%= restoreToken %>" /><button class="btn btn-primary">ส่งข้อความทดสอบถึง LINE Admin</button></form>
+          <p class="hint">Admin ต้องเพิ่มเพื่อนบัญชี LINE OA และใช้ User ID ของ channel นี้ หากไม่รับข้อความให้ตรวจการบล็อก OA และโควตาข้อความ</p>
+          <% lineDiagnostics.forEach(item=>{ %><p><strong><%= {line_webhook_last:'รับ Webhook ล่าสุด',line_reply_last:'ตอบกลับล่าสุด',line_push_last:'ส่ง Push ล่าสุด'}[item.key] %></strong>: <%= item.value ? JSON.stringify(item.value) : 'ยังไม่มีข้อมูล' %></p><% }) %>
+        </div>
+        <div class="card-form">
+          <h3 style="margin:0">การแจ้งเตือน LINE ส่วนตัว</h3>
+          <p class="hint">ผู้ใช้แต่ละคน (รวมถึงแอดมิน) ตั้งค่า LINE User ID ส่วนตัวสำหรับรับแจ้งเตือนของตัวเองได้ที่หน้าโปรไฟล์</p>
+          <a class="btn btn-outline" href="/profile">👤 ไปหน้าโปรไฟล์ของฉัน</a>
+        </div>
+      </div>
+
+      <div id="section-data" class="settings-section hidden">
+        <%- include('partials/restore_form') %>
+        <div class="card-form">
+          <h3 style="margin:0">จัดการผู้ใช้</h3>
+          <p class="hint">เพิ่ม/ลบผู้ใช้ และกำหนดสิทธิ์ (บทบาท) ได้ที่หน้าจัดการผู้ใช้</p>
+          <a class="btn btn-outline" href="/admin/users">👥 ไปหน้าจัดการผู้ใช้</a>
+        </div>
+        <div class="card-form">
+          <h3 style="margin:0">สำรองข้อมูล &amp; รายงาน</h3>
+          <p class="hint">ดาวน์โหลดสำเนาฐานข้อมูล หรือ Export รายงานเป็น CSV</p>
+          <div class="quick-links">
+            <a class="btn btn-outline" href="/admin/update">⬆️ อัปเดตระบบ OTA</a>
+            <a class="btn btn-outline" href="/admin/backup">🗄️ ไปหน้าสำรองข้อมูล</a>
+            <a class="btn btn-outline" href="/reports">📊 ไปหน้ารายงาน</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var navItems = document.querySelectorAll('button.settings-nav-item');
+    var sections = document.querySelectorAll('.settings-section');
+    function activate(target) {
+      navItems.forEach(function (btn) { btn.classList.toggle('active', btn.dataset.target === target); });
+      sections.forEach(function (sec) { sec.classList.toggle('hidden', sec.id !== 'section-' + target); });
+      if (history.replaceState) history.replaceState(null, '', '#' + target);
+    }
+    navItems.forEach(function (btn) {
+      btn.addEventListener('click', function () { activate(btn.dataset.target); });
+    });
+    var initial = <%- JSON.stringify(lineResult || saved === 'line' ? 'line' : '') %> || (location.hash || '').replace('#', '');
+    if (initial && document.getElementById('section-' + initial)) activate(initial);
+  })();
+</script>
+
+<%- include('partials/footer') %>

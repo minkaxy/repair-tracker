@@ -1,0 +1,39 @@
+<%- include('partials/header',{title:'เมนู LINE OA'}) %>
+<section class="settings-page"><p><a class="btn btn-primary" href="/admin/line-menus">เปิดตัวจัดการหลายหน้า / เลือกรูปแบบเมนู</a></p><h1>เมนู LINE Official Account</h1><p><a href="/admin/settings#line">← ตั้งค่า LINE</a></p>
+<p>เมนู 4 ช่อง เรียงซ้ายไปขวา บนลงล่าง ลูกค้ากดแล้วระบบตอบรายละเอียดหรือ User ID ในแชทส่วนตัว</p>
+<% if(error){ %><p class="error"><%= error %></p><% } %>
+<% if(saved==='save'){ %><p class="success">บันทึกฉบับร่างแล้ว ยังไม่ได้เปลี่ยนเมนูใน LINE</p><% } %>
+<% if(saved==='publish'){ %><p class="success">LINE รับการตั้งเมนูเริ่มต้นแล้ว ปิดแล้วเปิดแชท OA ใหม่เพื่อดูเมนู</p><% } %>
+<% if(active){ %><p>เผยแพร่ล่าสุด: <%= active.at %> · <%= active.id %></p><% } %>
+<p class="hint">ต้องตั้ง Token, Channel Secret และ HTTPS Webhook พร้อมเปิด Use webhook ข้อความตอบกลับใช้ {website} และ {repair_url} ได้ โดยอ้างอิง URL ในตั้งค่าข้อความแจ้งเตือน</p>
+<form id="menu-form" action="/admin/line-menu" method="POST" enctype="multipart/form-data" class="card-form">
+<input type="hidden" name="csrf" value="<%= restoreToken %>">
+<label>ชื่อแถบเปิดเมนู (สูงสุด 14 ตัวอักษร)<input name="bar" maxlength="14" required value="<%= config.bar %>"></label>
+<div class="grid-2"><% config.items.forEach((item,i)=>{ %><fieldset><legend>ช่อง <%= i+1 %> — <%= ['บนซ้าย','บนขวา','ล่างซ้าย','ล่างขวา'][i] %></legend>
+<label>ชื่อเมนู<input name="name<%= i %>" maxlength="20" required value="<%= item.name %>"></label>
+<label>เมื่อกดเมนู<select name="menu_action<%= i %>"><option value="reply" <%= item.action!=='user_id'?'selected':'' %>>ตอบรายละเอียดที่กำหนด</option><option value="user_id" <%= item.action==='user_id'?'selected':'' %>>ขอ User ID ของลูกค้า</option></select></label>
+<label>รายละเอียดที่ตอบกลับ (ไม่จำเป็นสำหรับเมนูขอ User ID)<textarea name="detail<%= i %>" rows="4" maxlength="4000"><%= item.detail %></textarea></label>
+</fieldset><% }) %></div>
+<fieldset><legend>รูปแบบหัวข้อ (ใช้กับทั้ง 4 ช่อง)</legend>
+<div class="grid-2">
+<label><input type="checkbox" name="title_background" <%= config.style.background?'checked':'' %>> แสดงแถบพื้นหลังหัวข้อ</label>
+<label>สีพื้นหลังหัวข้อ<input type="color" name="title_background_color" value="<%= config.style.backgroundColor %>"></label>
+<label>ความทึบพื้นหลัง (%)<input type="number" name="title_opacity" min="0" max="100" step="1" required value="<%= config.style.opacity %>"></label>
+<label>ฟอนต์<select name="title_font"><% Object.entries(titleFonts).forEach(([key,label])=>{ %><option value="<%= key %>" <%= config.style.font===key?'selected':'' %>><%= label %></option><% }) %></select></label>
+<label>ขนาดตัวอักษร (px)<input type="number" name="title_size" min="20" max="100" step="1" required value="<%= config.style.size %>"></label>
+<label>น้ำหนักตัวอักษร<select name="title_weight"><% [['400','ปกติ'],['600','กึ่งหนา'],['700','หนา']].forEach(([key,label])=>{ %><option value="<%= key %>" <%= config.style.weight===key?'selected':'' %>><%= label %></option><% }) %></select></label>
+<label>สีตัวหนังสือ<input type="color" name="title_color" value="<%= config.style.color %>"></label>
+<label>สีขอบตัวหนังสือ<input type="color" name="title_outline_color" value="<%= config.style.outlineColor %>"></label>
+<label>ความหนาขอบ (px; 0 = ไม่มีขอบ)<input type="number" name="title_outline_width" min="0" max="12" step="1" required value="<%= config.style.outlineWidth %>"></label>
+</div>
+<p class="hint">ฟอนต์ใช้จากเครื่องที่เปิดหน้านี้ ถ้าไม่มีฟอนต์ที่เลือกจะใช้ฟอนต์สำรองของระบบ ตรวจภาพตัวอย่างก่อนเผยแพร่ ชื่อที่ยาวจะลดขนาดให้พอดีช่อง</p>
+</fieldset>
+<label>ภาพพื้นหลังเมนู (PNG / JPEG ไม่เกิน 10 MB)<input id="background-file" type="file" accept="image/png,image/jpeg"></label>
+<p class="hint">ภาพจะปรับเต็มพื้นที่ 1200 × 810 พิกเซล ระบบวางชื่อเมนูทั้ง 4 ช่องบนภาพตามรูปแบบที่เลือก และบีบอัดเป็น PNG หรือ JPEG ไม่เกิน 1 MB ก่อนบันทึก</p>
+<button type="button" id="reset-background" class="btn btn-outline">ใช้พื้นหลังสีเริ่มต้น</button>
+<canvas id="menu-preview" width="1200" height="810" data-background="<%= config.background ? '/branding/'+config.background : '' %>" style="width:100%;max-width:720px;height:auto;border-radius:12px" aria-label="ตัวอย่างเมนู LINE 4 ช่อง"></canvas>
+<p id="menu-status" role="status"></p>
+<div class="quick-links"><button type="submit" name="action" value="save" class="btn btn-outline">บันทึกฉบับร่าง</button><button type="submit" name="action" value="publish" class="btn btn-primary">บันทึกและเผยแพร่ไป LINE OA</button></div>
+<p class="hint">การเผยแพร่จะเปลี่ยนเมนูเริ่มต้นของ OA นี้ บัญชีที่มีเมนูเฉพาะรายบุคคลอาจยังเห็นเมนูเดิม ระบบเก็บเมนูรุ่นก่อนใน LINE ไว้เพื่อให้ตรวจสอบย้อนหลังได้</p>
+</form></section><script src="/line-menu-editor.js?v=5" defer></script>
+<%- include('partials/footer') %>

@@ -1,0 +1,9 @@
+<%- include('partials/header', { title: 'Restore สำเร็จ' }) %>
+<section class="form-page">
+  <h1>กู้คืนฐานข้อมูลสำเร็จ</h1>
+  <p class="success">ข้อมูลจาก Backup พร้อมใช้งานแล้ว กรุณาเข้าสู่ระบบใหม่ด้วยบัญชีใน Backup</p>
+  <p>สำเนาก่อนกู้คืน: <strong><%= safetyFilename %></strong></p>
+  <p class="hint">ดาวน์โหลดสำเนานี้ได้ที่หน้าสำรองข้อมูลหลังเข้าสู่ระบบ หากต้องการย้อนกลับ สามารถนำไฟล์นี้มา Restore ได้</p>
+  <a class="btn btn-primary" href="/login">เข้าสู่ระบบใหม่</a>
+</section>
+<%- include('partials/footer') %>

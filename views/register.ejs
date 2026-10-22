@@ -1,0 +1,31 @@
+<%- include('partials/header', { title: 'สมัครสมาชิก' }) %>
+
+<section class="form-page">
+  <h1>สมัครสมาชิก</h1>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <form method="POST" action="/register" class="card-form">
+    <div class="grid-2">
+      <label>ชื่อ
+        <input type="text" name="first_name" value="<%= form.first_name || '' %>" required />
+      </label>
+      <label>นามสกุล
+        <input type="text" name="last_name" value="<%= form.last_name || '' %>" required />
+      </label>
+    </div>
+    <label>เบอร์โทรศัพท์
+      <input type="tel" name="phone" value="<%= form.phone || '' %>" required />
+    </label>
+    <label>อีเมล
+      <input type="email" name="email" value="<%= form.email || '' %>" required />
+    </label>
+    <label>Confirm E-mail<input type="email" name="confirm_email" value="<%= form.confirm_email || '' %>" required /></label>
+    <p class="hint">ต้องยืนยันอีเมลผ่านลิงก์ที่ส่งให้ก่อนเปิดใช้บัญชี ลิงก์มีอายุ 30 นาที</p>
+    <label>รหัสผ่าน
+      <input type="password" name="password" minlength="6" required />
+    </label>
+    <button type="submit" class="btn btn-primary">สมัครสมาชิก</button>
+  </form>
+  <p>มีบัญชีอยู่แล้ว? <a href="/login">เข้าสู่ระบบ</a></p>
+</section>
+
+<%- include('partials/footer') %>

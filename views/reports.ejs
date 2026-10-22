@@ -1,0 +1,158 @@
+<%- include('partials/header', { title: 'รายงาน', wideLayout: true }) %>
+
+<section class="dashboard">
+  <% if (currentUser.role === 'admin') { %><p><a href="/admin/columns">⚙ เลือกคอลัมน์ที่แสดง</a></p><% } %>
+  <div class="dashboard-head">
+    <h1>รายงานภาพรวม</h1>
+  </div>
+
+  <form method="GET" action="/reports" class="card-form">
+    <div class="grid-2">
+      <label>สถานะ
+        <select name="status">
+          <option value="">-- ทั้งหมด --</option>
+          <% Object.keys(STATUS_LABELS).forEach(k => { %>
+            <option value="<%= k %>" <%= filters.status === k ? 'selected' : '' %>><%= STATUS_LABELS[k] %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>สถานะการทำงาน
+        <select name="work_status">
+          <option value="">-- ทั้งหมด --</option>
+          <% Object.keys(WORK_STATUS_LABELS).forEach(k => { %>
+            <option value="<%= k %>" <%= filters.work_status === k ? 'selected' : '' %>><%= WORK_STATUS_LABELS[k] %></option>
+          <% }) %>
+        </select>
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>สถานะการชำระเงิน
+        <select name="payment_status">
+          <option value="">-- ทั้งหมด --</option>
+          <% Object.keys(PAYMENT_STATUS_LABELS).forEach(k => { %>
+            <option value="<%= k %>" <%= filters.payment_status === k ? 'selected' : '' %>><%= PAYMENT_STATUS_LABELS[k] %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>สถานะการอนุมัติจากลูกค้า
+        <select name="customer_approval_status">
+          <option value="">-- ทั้งหมด --</option>
+          <% Object.keys(APPROVAL_STATUS_LABELS).forEach(k => { %>
+            <option value="<%= k %>" <%= filters.customer_approval_status === k ? 'selected' : '' %>><%= APPROVAL_STATUS_LABELS[k] %></option>
+          <% }) %>
+        </select>
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>ผู้รับผิดชอบ
+        <select name="assigned_to">
+          <option value="">-- ทั้งหมด --</option>
+          <option value="unassigned" <%= filters.assigned_to === 'unassigned' ? 'selected' : '' %>>ยังไม่มอบหมาย</option>
+          <% staffList.forEach(s => { %>
+            <option value="<%= s.id %>" <%= String(filters.assigned_to) === String(s.id) ? 'selected' : '' %>><%= s.first_name %> <%= s.last_name %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>ค้นหา (เลข Ticket, ชื่อ, เบอร์โทร, อาการ)
+        <input type="text" name="q" value="<%= filters.q || '' %>" placeholder="เช่น RP-20260910 หรือ สมชาย" />
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>วันที่แจ้งตั้งแต่
+        <input type="date" name="date_from" value="<%= filters.date_from || '' %>" />
+      </label>
+      <label>ถึงวันที่
+        <input type="date" name="date_to" value="<%= filters.date_to || '' %>" />
+      </label>
+    </div>
+    <label>ช่องทาง Social
+      <select name="social_channel">
+        <option value="">-- ทั้งหมด --</option>
+        <% Object.entries(SOCIAL_CHANNELS).forEach(([key, label]) => { %>
+          <option value="<%= key %>" <%= filters.social_channel === key ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+    </label>
+    <div class="quick-links">
+      <button type="submit" class="btn btn-primary">กรองรายการ</button>
+      <button type="submit" formaction="/reports/export" class="btn btn-outline">📥 Export CSV</button>
+      <a href="/reports" class="btn btn-outline">ล้างตัวกรอง</a>
+    </div>
+  </form>
+
+  <div class="card-form">
+    <h3 style="margin:0">สรุปผล (<%= summary.total %> รายการ)</h3>
+    <div class="quick-links">
+      <% Object.keys(STATUS_LABELS).forEach(k => { %>
+        <span class="badge badge-<%= k %>"><%= STATUS_LABELS[k] %>: <%= summary.byStatus[k] %></span>
+      <% }) %>
+    </div>
+    <div class="quick-links">
+      <% Object.keys(PAYMENT_STATUS_LABELS).forEach(k => { %>
+        <span class="badge badge-payment-<%= k %>"><%= PAYMENT_STATUS_LABELS[k] %>: <%= summary.byPaymentStatus[k] %></span>
+      <% }) %>
+    </div>
+    <p style="margin:8px 0 0">ยอดค่าใช้จ่ายรวม (ทุกรายการที่กรอง): <strong><%= summary.totalFees.toLocaleString('th-TH') %> บาท</strong></p>
+    <p style="margin:4px 0 0">ยอดเงินคืนรวม (<%= summary.refundedCount %> รายการ): <strong><%= summary.totalRefunds.toLocaleString('th-TH') %> บาท</strong></p>
+  </div>
+
+  <% if (repairs.length === 0) { %>
+    <p class="empty">ไม่พบรายการที่ตรงกับตัวกรอง</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <% if (columnVisible('reports', 'ticket')) { %><th>เลข Ticket</th><% } %>
+            <% if (columnVisible('reports', 'customer')) { %><th>ชื่อ-นามสกุล</th><% } %>
+            <% if (columnVisible('reports', 'social')) { %><th>ช่องทาง Social</th><% } %>
+            <% if (columnVisible('reports', 'status')) { %><th>สถานะ</th><% } %>
+            <% if (columnVisible('reports', 'work')) { %><th>สถานะการทำงาน</th><% } %>
+            <% if (columnVisible('reports', 'approval')) { %><th>การอนุมัติ</th><% } %>
+            <% if (columnVisible('reports', 'payment')) { %><th>การชำระเงิน</th><% } %>
+            <% if (columnVisible('reports', 'assignee')) { %><th>ผู้รับผิดชอบ</th><% } %>
+            <% if (columnVisible('reports', 'fee')) { %><th>ค่าใช้จ่าย</th><% } %>
+            <% if (columnVisible('reports', 'refund')) { %><th>เงินคืน</th><% } %>
+            <% if (columnVisible('reports', 'created')) { %><th>วันที่แจ้ง</th><% } %>
+            <% if (columnVisible('reports', 'actions')) { %><th></th><% } %>
+          </tr>
+        </thead>
+        <tbody>
+          <% repairs.forEach(r => { %>
+            <tr>
+              <% if (columnVisible('reports', 'ticket')) { %><td><a class="ticket-no" href="/repair/<%= r.id %>"><%= r.ticket_no %></a></td><% } %>
+              <% if (columnVisible('reports', 'customer')) { %><td><%= r.first_name %> <%= r.last_name %></td><% } %>
+              <% if (columnVisible('reports', 'social')) { %><td><%= socialSummary(r) %></td><% } %>
+              <% if (columnVisible('reports', 'status')) { %><td><span class="badge badge-<%= r.status %>"><%= STATUS_LABELS[r.status] %></span></td><% } %>
+              <% if (columnVisible('reports', 'work')) { %><td>
+                <% var wl = formatWorkStatus(r); %>
+                <% if (wl) { %><span class="badge badge-work-<%= r.work_status %>"><%= wl %></span><% } else { %>-<% } %>
+              </td><% } %>
+              <% if (columnVisible('reports', 'approval')) { %><td>
+                <% if (r.customer_approval_status) { %>
+                  <span class="badge badge-approval-<%= r.customer_approval_status %>"><%= APPROVAL_STATUS_LABELS[r.customer_approval_status] %></span>
+                <% } else { %>-<% } %>
+              </td><% } %>
+              <% if (columnVisible('reports', 'payment')) { %><td><span class="badge badge-payment-<%= r.payment_status %>"><%= PAYMENT_STATUS_LABELS[r.payment_status] %></span></td><% } %>
+              <% if (columnVisible('reports', 'assignee')) { %><td><%= r.assigned_to ? (r.assignee_first_name + ' ' + r.assignee_last_name) : '-' %></td><% } %>
+              <% if (columnVisible('reports', 'fee')) { %><td><%= r.repair_fee ? Number(r.repair_fee).toLocaleString('th-TH') : '-' %></td><% } %>
+              <% if (columnVisible('reports', 'refund')) { %><td><%= r.refund_amount ? Number(r.refund_amount).toLocaleString('th-TH') : '-' %></td><% } %>
+              <% if (columnVisible('reports', 'created')) { %><td><%= r.created_at %></td><% } %>
+              <% if (columnVisible('reports', 'actions')) { %><td>
+                <a href="/repair/<%= r.id %>">ดูรายละเอียด</a>
+                <% if (currentUser.role === 'admin') { %>
+                  &middot;
+                  <form method="POST" action="/repair/<%= r.id %>/delete" class="inline-form" onsubmit="return confirm('ยืนยันลบรายการ <%= r.ticket_no %>? การลบไม่สามารถกู้คืนได้');">
+                    <button type="submit" class="link-btn danger">ลบ</button>
+                  </form>
+                <% } %>
+              </td><% } %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

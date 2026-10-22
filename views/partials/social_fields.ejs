@@ -1,0 +1,30 @@
+<div class="grid-2">
+  <label>ช่องทาง Social ที่ลูกค้าติดต่อมา
+    <select name="social_channel" id="social_channel">
+      <option value="">-- ไม่ระบุ --</option>
+      <% Object.entries(SOCIAL_CHANNELS).forEach(([key, label]) => { %>
+        <option value="<%= key %>" <%= socialForm.social_channel === key ? 'selected' : '' %>><%= label %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label id="social_contact_field">ชื่อที่ใช้ติดต่อทาง Social
+    <input type="text" name="social_contact_name" maxlength="200" value="<%= socialForm.social_contact_name || '' %>" placeholder="เช่น ชื่อ Facebook, ชื่อ LINE หรือ @username" />
+  </label>
+  <label>ช่องทางอื่นๆ (ระบุเมื่อเลือกอื่นๆ)
+    <input name="social_other" maxlength="200" value="<%= socialForm.social_other || '' %>" placeholder="เช่น หน้าร้าน / เว็บไซต์" />
+  </label>
+</div>
+<script>
+  (function () {
+    var channel = document.getElementById('social_channel');
+    var field = document.getElementById('social_contact_field');
+    var input = field.querySelector('input');
+    function updateContactField() {
+      field.hidden = !channel.value;
+      field.style.display = channel.value ? '' : 'none';
+      input.disabled = !channel.value;
+    }
+    channel.addEventListener('change', updateContactField);
+    updateContactField();
+  })();
+</script>
