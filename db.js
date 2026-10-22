@@ -156,6 +156,9 @@ ensureColumn('repairs', 'outbound_tracking_checked_at', 'TEXT');
 // For walk-ins user_id records the staff creator, never a customer account.
 ensureColumn('repairs', 'walk_in_email', 'TEXT');
 ensureColumn('repairs', 'is_walk_in', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('repairs', 'claim_note', 'TEXT');
+ensureColumn('repairs', 'claim_recorded_at', 'TEXT');
+ensureColumn('repairs', 'claim_recorded_by', 'INTEGER');
 ensureColumn('repairs', 'payment_closes_job', 'INTEGER NOT NULL DEFAULT 0');
 
 // Keep the paid/tracking lifecycle consistent for every write path, including edits.
@@ -165,7 +168,7 @@ DROP TRIGGER IF EXISTS repairs_paid_lifecycle_update;
 DROP TRIGGER IF EXISTS repairs_paid_lifecycle_insert;
 CREATE TRIGGER repairs_paid_lifecycle_update
 AFTER UPDATE OF payment_status, tracking_no, status, payment_closes_job ON repairs
-WHEN NEW.payment_status = 'confirmed'
+WHEN NEW.payment_status IN ('confirmed','claimed')
  AND NEW.status NOT IN ('cancelled', 'cancelled_refunded')
  AND NEW.status != CASE WHEN NEW.payment_closes_job = 1 OR length(trim(coalesce(NEW.tracking_no, ''))) > 0 THEN 'completed' ELSE 'paid' END
 BEGIN
@@ -173,12 +176,12 @@ BEGIN
 END;
 CREATE TRIGGER IF NOT EXISTS repairs_paid_lifecycle_insert
 AFTER INSERT ON repairs
-WHEN NEW.payment_status = 'confirmed' AND NEW.status NOT IN ('cancelled', 'cancelled_refunded')
+WHEN NEW.payment_status IN ('confirmed','claimed') AND NEW.status NOT IN ('cancelled', 'cancelled_refunded')
 BEGIN
  UPDATE repairs SET status = CASE WHEN NEW.payment_closes_job = 1 OR length(trim(coalesce(NEW.tracking_no, ''))) > 0 THEN 'completed' ELSE 'paid' END WHERE id = NEW.id;
 END;
 UPDATE repairs SET status = CASE WHEN payment_closes_job = 1 OR length(trim(coalesce(tracking_no, ''))) > 0 THEN 'completed' ELSE 'paid' END
-WHERE payment_status = 'confirmed' AND status NOT IN ('cancelled', 'cancelled_refunded')
+WHERE payment_status IN ('confirmed','claimed') AND status NOT IN ('cancelled', 'cancelled_refunded')
 AND status != CASE WHEN payment_closes_job = 1 OR length(trim(coalesce(tracking_no, ''))) > 0 THEN 'completed' ELSE 'paid' END;
 `);
 
@@ -261,6 +264,7 @@ const APPROVAL_STATUS_LABELS = {
 };
 
 const PAYMENT_STATUS_LABELS = {
+  claimed: 'เคลม — ไม่เก็บเงิน',
   unpaid: 'ยังไม่ชำระเงิน',
   submitted: 'แจ้งโอนแล้ว รอตรวจสอบ',
   confirmed: 'รับเงินแล้ว',

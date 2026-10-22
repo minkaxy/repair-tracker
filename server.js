@@ -1450,6 +1450,7 @@ app.post('/repair/:id/report', requireTeam, async (req, res) => {
     return res.status(403).send('คุณยังไม่ได้รับมอบหมายงานนี้');
   }
 
+  if (repair.payment_status === 'claimed') return res.status(400).send('งานนี้ปิดเป็นเคลมโดยไม่เก็บเงินแล้ว');
   const { repair_fee, report_summary, action } = req.body;
   const fee = repair_fee !== undefined && repair_fee !== '' ? Math.max(0, Math.round(Number(repair_fee))) : null;
 
@@ -1484,7 +1485,7 @@ app.post('/repair/:id/report/mark-paid', requireTeam, requirePaymentPermission, 
     return res.status(403).send('คุณยังไม่ได้รับมอบหมายงานนี้');
   }
   if (repair.status.startsWith('cancelled') || repair.payment_status === 'refunded' || !(Number(repair.repair_fee) > 0)) return res.status(400).send('รายการนี้ไม่สามารถรับเงินได้ กรุณาตรวจสอบสถานะและค่าใช้จ่าย');
-  if (repair.payment_status === 'confirmed') return res.redirect(`/repair/${repair.id}/payment`);
+  if (['confirmed','claimed'].includes(repair.payment_status)) return res.redirect(`/repair/${repair.id}/payment`);
   db.prepare(
     "UPDATE repairs SET payment_status = 'confirmed', payment_confirmed_at = datetime('now'), payment_confirmed_by = ?, updated_at = datetime('now') WHERE id = ?"
   ).run(req.session.user.id, repair.id);
@@ -1500,7 +1501,7 @@ app.post('/repair/:id/report/mark-paid', requireTeam, requirePaymentPermission, 
 app.post('/repair/:id/payment/receive', requireTeam, requirePaymentPermission, (req, res) => {
   const repair = getRepairOr404(req.params.id);
   if (repair.status.startsWith('cancelled') || repair.payment_status === 'refunded') return res.status(400).send('ไม่สามารถรับเงินสำหรับงานยกเลิกหรือคืนเงิน');
-  if (repair.payment_status === 'confirmed') return res.redirect(`/repair/${repair.id}/payment`);
+  if (['confirmed','claimed'].includes(repair.payment_status)) return res.redirect(`/repair/${repair.id}/payment`);
   const raw = typeof req.body.received_amount === 'string' ? req.body.received_amount.trim() : '';
   if (!/^\d{1,9}(\.\d{1,2})?$/.test(raw) || Number(raw) <= 0) return res.status(400).send('กรุณากรอกยอดรับเงินจริงมากกว่า 0 และทศนิยมไม่เกิน 2 ตำแหน่ง');
   const tracking = typeof req.body.tracking_no === 'string' ? req.body.tracking_no.trim() : '';
@@ -1513,6 +1514,20 @@ app.post('/repair/:id/payment/receive', requireTeam, requirePaymentPermission, (
     status='completed', updated_at=datetime('now') WHERE id=?`)
     .run(Number(raw), req.session.user.id, tracking || null, carrier || null, tracking, tracking, req.session.user.id, repair.id);
   notifyPaymentConfirmed(getRepairOr404(repair.id), getRepairCustomer(repair)).catch(e => console.error('notifyPaymentConfirmed error:', e));
+  res.redirect(`/repair/${repair.id}/payment`);
+});
+
+// A warranty claim settles the job without recording a payment or sending a payment receipt.
+app.post('/repair/:id/payment/claim', requireTeam, requirePaymentPermission, (req, res) => {
+  const repair = getRepairOr404(req.params.id);
+  if (repair.payment_status === 'claimed') return res.redirect(`/repair/${repair.id}/payment`);
+  if (repair.status.startsWith('cancelled') || !['unpaid','submitted'].includes(repair.payment_status)) return res.status(400).send('เคลมได้เฉพาะงานที่ยังไม่รับเงินและไม่ถูกยกเลิก');
+  const note = typeof req.body.claim_note === 'string' ? req.body.claim_note.trim() : '';
+  if (!note || note.length > 2000) return res.status(400).send('กรุณาระบุเหตุผลการเคลม ไม่เกิน 2,000 ตัวอักษร');
+  db.prepare(`UPDATE repairs SET repair_fee=0, payment_status='claimed', payment_closes_job=1,
+    claim_note=?, claim_recorded_at=datetime('now'), claim_recorded_by=?,
+    status='completed', updated_at=datetime('now') WHERE id=?`).run(note, req.session.user.id, repair.id);
+  notifyStatusChange(getRepairOr404(repair.id), getRepairCustomer(repair)).catch(e => console.error('notifyStatusChange error:', e));
   res.redirect(`/repair/${repair.id}/payment`);
 });
 
@@ -1547,7 +1562,7 @@ app.post('/repair/:id/payment/submit', requireLogin, (req, res, next) => {
   const repair = getRepairOr404(req.params.id);
   if (!repair) return res.status(404).send('ไม่พบรายการซ่อมนี้');
   if (repair.is_walk_in || repair.user_id !== req.session.user.id) return res.status(403).send('ไม่มีสิทธิ์เข้าถึงรายการนี้');
-  if (repair.payment_status === 'confirmed') return res.status(400).send('รายการนี้รับเงินแล้ว');
+  if (['confirmed','claimed'].includes(repair.payment_status)) return res.status(400).send('รายการนี้รับเงินแล้ว');
   if (!repair.repair_fee) return res.status(400).send('รายการนี้ยังไม่มีการแจ้งค่าใช้จ่าย');
   if (!req.file) {
     const slips = getPhotos(repair.id, 'payment_slip');
@@ -1573,7 +1588,7 @@ app.post('/repair/:id/payment/confirm', requireTeam, requirePaymentPermission, a
   if (!canManageRepair(req.session.user, repair)) return res.status(403).send('คุณยังไม่ได้รับมอบหมายงานนี้');
 
   if (repair.status.startsWith('cancelled') || repair.payment_status === 'refunded' || !(Number(repair.repair_fee) > 0)) return res.status(400).send('รายการนี้ไม่สามารถรับเงินได้ กรุณาตรวจสอบสถานะและค่าใช้จ่าย');
-  if (repair.payment_status === 'confirmed') return res.redirect(`/repair/${repair.id}/payment`);
+  if (['confirmed','claimed'].includes(repair.payment_status)) return res.redirect(`/repair/${repair.id}/payment`);
   db.prepare(
     "UPDATE repairs SET payment_status = 'confirmed', payment_closes_job = 1, payment_confirmed_at = datetime('now'), payment_confirmed_by = ?, updated_at = datetime('now') WHERE id = ?"
   ).run(req.session.user.id, repair.id);
@@ -1590,7 +1605,7 @@ app.post('/repair/:id/payment/reject', requireTeam, requirePaymentPermission, (r
   if (!repair) return res.status(404).send('ไม่พบรายการซ่อมนี้');
   if (!canManageRepair(req.session.user, repair)) return res.status(403).send('คุณยังไม่ได้รับมอบหมายงานนี้');
 
-  if (repair.payment_status === 'confirmed') return res.status(400).send('รายการนี้รับเงินแล้ว ไม่สามารถปฏิเสธสลิปย้อนหลังได้');
+  if (['confirmed','claimed'].includes(repair.payment_status)) return res.status(400).send('รายการนี้รับเงินแล้ว ไม่สามารถปฏิเสธสลิปย้อนหลังได้');
   db.prepare("UPDATE repairs SET payment_status = 'unpaid', updated_at = datetime('now') WHERE id = ?").run(repair.id);
   res.redirect(`/repair/${repair.id}/payment`);
 });
@@ -1602,7 +1617,7 @@ app.post('/repair/:id/payment/tracking', requireTeam, async (req, res) => {
   const repair = getRepairOr404(req.params.id);
   if (!repair) return res.status(404).send('ไม่พบรายการซ่อมนี้');
   if (!canManageRepair(req.session.user, repair)) return res.status(403).send('คุณยังไม่ได้รับมอบหมายงานนี้');
-  if (repair.payment_status !== 'confirmed') {
+  if (!['confirmed','claimed'].includes(repair.payment_status)) {
     return res.status(400).send('ต้องยืนยันการชำระเงินก่อนจึงจะกรอกข้อมูลจัดส่งกลับได้');
   }
 

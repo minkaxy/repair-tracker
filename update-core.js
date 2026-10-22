@@ -76,6 +76,12 @@ function validate(buf,m,root){
  if(JSON.stringify(old.dependencies)!==JSON.stringify(next.dependencies)||JSON.stringify(old.devDependencies)!==JSON.stringify(next.devDependencies))throw Error('Dependencies เปลี่ยน ต้องอัปเดตด้วยตนเอง');
  return files;
 }
+function uploadedManifest(buf,root){
+ const files=unzip(buf),release=JSON.parse(files.get('release.json')||'null');
+ if(!release||release.app!=='repair-tracker'||!version(release.version))throw Error('ใช้ ZIP อัปเดตที่สร้างด้วย build-update และมี release.json เท่านั้น');
+ const m={app:'repair-tracker',version:release.version,sha256:hash(buf),notes:'อัปเดตจากไฟล์ ZIP ที่ผู้ดูแลอัปโหลด'};
+ validate(buf,m,root);return m;
+}
 function atomic(file,data){fs.mkdirSync(path.dirname(file),{recursive:true});const tmp=file+'.tmp';fs.writeFileSync(tmp,data);fs.renameSync(tmp,file);}
 function rollback(root,backup,entries){for(const item of entries){const target=safePath(root,item.name);if(item.existed)atomic(target,fs.readFileSync(path.join(backup,'files',item.name)));else if(fs.existsSync(target))fs.unlinkSync(target);}}
 function apply(root,files,backup){
@@ -86,4 +92,4 @@ function apply(root,files,backup){
  catch(e){rollback(root,backup,entries);atomic(path.join(backup,'journal.json'),JSON.stringify({entries,status:'rolled-back'}));throw e;}
  return entries;
 }
-module.exports={hash,version,newer,allowed,safePath,crc32,zip,unzip,sourceUrl,publicIp,download,manifest,validate,atomic,apply,rollback};
+module.exports={uploadedManifest,hash,version,newer,allowed,safePath,crc32,zip,unzip,sourceUrl,publicIp,download,manifest,validate,atomic,apply,rollback};

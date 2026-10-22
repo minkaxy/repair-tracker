@@ -13,7 +13,7 @@
       <% if (repair.customer_approval_status) { %>
         <span class="badge badge-approval-<%= repair.customer_approval_status %>"><%= APPROVAL_STATUS_LABELS[repair.customer_approval_status] %></span>
       <% } %>
-      <% if (repair.repair_fee) { %>
+      <% if (repair.repair_fee || repair.payment_status === 'claimed') { %>
         <span class="badge badge-payment-<%= repair.payment_status %>"><%= PAYMENT_STATUS_LABELS[repair.payment_status] %></span>
       <% } %>
     </div>
@@ -24,6 +24,7 @@
     </div>
   </div>
 
+  <% if (repair.payment_status === 'claimed') { %><div class="card-form"><strong>เคลม — ไม่เก็บเงิน (0 บาท)</strong><p style="white-space:pre-wrap"><%= repair.claim_note %></p><p class="hint">บันทึกเมื่อ <%= repair.claim_recorded_at %></p></div><% } %>
   <% if (isTeam) { %>
     <div class="card-form" style="margin-bottom:20px">
       <p style="margin:0">

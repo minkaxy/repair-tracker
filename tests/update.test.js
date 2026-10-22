@@ -6,7 +6,7 @@ test('OTA ZIP validation excludes data, validates hashes and dependency lock; ro
  fs.writeFileSync(path.join(root,'package-lock.json'),'{}');fs.writeFileSync(path.join(root,'package.json'),'{}');
  const files=new Map(['server.js','db.js','launcher.js','update-core.js','update-routes.js'].map(n=>[n,Buffer.from('// code')]));files.set('package.json',Buffer.from('{}'));files.set('package-lock.json',Buffer.from('{}'));files.set('app-version.json',Buffer.from('{"version":"1.2.0"}'));
  const pack=()=>{files.set('release.json',Buffer.from(JSON.stringify({app:'repair-tracker',version:'1.2.0',files:Object.fromEntries([...files].filter(([n])=>n!=='release.json').map(([n,b])=>[n,core.hash(b)]))})));const b=core.zip(files);return [b,{version:'1.2.0',sha256:core.hash(b)}];};
- let [buf,m]=pack();assert.equal(core.validate(buf,m,root).size,files.size);
+ let [buf,m]=pack();assert.equal(core.uploadedManifest(buf,root).version,'1.2.0');assert.throws(()=>core.uploadedManifest(Buffer.from('bad'),root));assert.equal(core.validate(buf,m,root).size,files.size);
  assert.throws(()=>core.validate(Buffer.from('bad'),m,root),/SHA/);
  for(const n of ['../server.js','data/repair.db','.env','node_modules/a.js','views/../x','views/a\\b','public/CON.txt','public/a.'])assert.equal(core.allowed(n),false,n);
  assert.throws(()=>core.zip(new Map([['data/repair.db',Buffer.from('bad')]])));

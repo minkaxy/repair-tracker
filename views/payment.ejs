@@ -5,7 +5,7 @@
   <% if (error) { %><p class="error"><%= error %></p><% } %>
 
   <div class="card-form">
-    <p style="margin:0">ค่าใช้จ่าย: <strong><%= repair.repair_fee ? Number(repair.repair_fee).toLocaleString('th-TH') + ' บาท' : 'ยังไม่ได้แจ้งค่าใช้จ่าย' %></strong></p>
+    <p style="margin:0">ค่าใช้จ่าย: <strong><%= repair.payment_status === 'claimed' ? '0 บาท (เคลม)' : repair.repair_fee ? Number(repair.repair_fee).toLocaleString('th-TH') + ' บาท' : 'ยังไม่ได้แจ้งค่าใช้จ่าย' %></strong></p>
     <p style="margin:0">สถานะ: <span class="badge badge-payment-<%= repair.payment_status %>"><%= PAYMENT_STATUS_LABELS[repair.payment_status] %></span></p>
     <% if (repair.payment_submitted_at) { %><p class="hint" style="margin:0">แจ้งโอนเมื่อ: <%= repair.payment_submitted_at %></p><% } %>
     <% if (repair.payment_confirmed_at) { %><p class="hint" style="margin:0">ยืนยันรับเงินเมื่อ: <%= repair.payment_confirmed_at %></p><% } %>
@@ -36,7 +36,7 @@
     </div>
   <% } %>
 
-  <% if (isOwner && repair.repair_fee && repair.payment_status !== 'confirmed') { %>
+  <% if (isOwner && repair.repair_fee && !['confirmed','claimed'].includes(repair.payment_status)) { %>
     <form method="POST" action="/repair/<%= repair.id %>/payment/submit" enctype="multipart/form-data" class="card-form">
       <h3 style="margin:0">อัปโหลดสลิปโอนเงิน</h3>
       <label>ไฟล์สลิป (รูปภาพหรือ PDF)
@@ -60,6 +60,19 @@
     </form>
   <% } %>
 
+  <% if (repair.payment_status === 'claimed') { %>
+    <div class="card-form"><h3>เคลม — ไม่เก็บเงิน</h3><p style="white-space:pre-wrap"><%= repair.claim_note %></p><p class="hint">บันทึกเมื่อ <%= repair.claim_recorded_at %> · ผู้บันทึก #<%= repair.claim_recorded_by %></p></div>
+  <% } %>
+  <% if (canReceivePayment(repair) && ['unpaid','submitted'].includes(repair.payment_status) && !repair.status.startsWith('cancelled')) { %>
+    <form method="POST" action="/repair/<%= repair.id %>/payment/claim" class="card-form" onsubmit="return confirm('ยืนยันเคลมโดยไม่เก็บเงินและปิดงานนี้?');">
+      <input type="hidden" name="settings_token" value="<%= restoreToken %>">
+      <h3 style="margin:0">เคลมโดยไม่เก็บเงิน</h3>
+      <label>เหตุผล / รายละเอียดการเคลม<textarea name="claim_note" maxlength="2000" rows="3" required placeholder="เช่น เคลมงานซ่อมในระยะรับประกัน"></textarea></label>
+      <p class="hint">ยอดค่าใช้จ่ายเป็น 0 บาท ปิดงานทันที ไม่บันทึกเป็นรายรับ และเพิ่ม Tracking ภายหลังได้</p>
+      <button type="submit" class="btn btn-outline">บันทึกเคลมและปิดงาน</button>
+    </form>
+  <% } %>
+
   <% if (canReceivePayment(repair) && repair.payment_status === 'submitted' && !repair.status.startsWith('cancelled')) { %>
     <div class="card-form">
       <h3 style="margin:0">ตรวจสอบสลิปและปิดงาน</h3>
@@ -76,9 +89,9 @@
     </div>
   <% } %>
 
-  <% if (canManage && repair.payment_status === 'confirmed') { %>
+  <% if (canManage && ['confirmed','claimed'].includes(repair.payment_status)) { %>
     <div class="card-form">
-      <h3 style="margin:0"><%= repair.payment_closes_job ? "✅ รับเงินและปิดงานแล้ว — เพิ่ม Tracking ได้หากมี" : "✅ ยืนยันการชำระเงินแล้ว — กรอกข้อมูลจัดส่งกลับได้เลย" %></h3>
+      <h3 style="margin:0"><%= repair.payment_status === "claimed" ? "✅ เคลมและปิดงานแล้ว — เพิ่ม Tracking ได้หากมี" : repair.payment_closes_job ? "✅ รับเงินและปิดงานแล้ว — เพิ่ม Tracking ได้หากมี" : "✅ ยืนยันการชำระเงินแล้ว — กรอกข้อมูลจัดส่งกลับได้เลย" %></h3>
       <p class="hint"><%= repair.status === 'completed' ? 'ซ่อมเสร็จสิ้น — งานนี้ไม่แสดงในคิวงานแล้ว ดูย้อนหลังได้ในรายงาน' : 'รับเงินแล้ว — งานยังอยู่ในคิวจนกว่าจะกรอกเลข Tracking ขาส่งกลับ' %></p>
       <form method="POST" action="/repair/<%= repair.id %>/payment/tracking" class="card-form" style="padding:0;border:0;background:none">
         <div class="grid-2">

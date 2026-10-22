@@ -18,6 +18,12 @@
 <button class="btn btn-outline" <%= !source || busy ? 'disabled' : '' %>>ตรวจเวอร์ชันและดาวน์โหลดเพื่อตรวจสอบ</button>
 <p class="hint">ขั้นตอนนี้ยังไม่ติดตั้งและไม่หยุดระบบ รองรับ ZIP ไม่เกิน 64 MB</p>
 </form>
+<form method="POST" action="/admin/update/upload?token=<%= encodeURIComponent(restoreToken) %>" enctype="multipart/form-data" class="card-form">
+<h3>อัปโหลด ZIP เพื่ออัปเดต</h3>
+<label>ไฟล์อัปเดต ZIP<input type="file" name="update_zip" accept=".zip,application/zip" required></label>
+<p class="hint">เลือกแพ็กเกจ OTA ที่สร้างด้วย build-update ขนาดไม่เกิน 64 MB ไม่ต้องอัปโหลด update.json ขั้นตอนนี้ตรวจสอบไฟล์ก่อน ยังไม่ติดตั้ง ใช้ไฟล์จากแหล่งที่คุณเชื่อถือเท่านั้น</p>
+<button class="btn btn-outline" <%= busy ? 'disabled' : '' %>>อัปโหลดและตรวจสอบ ZIP</button>
+</form>
 <% if(staged) { %><form method="POST" action="/admin/update/install" class="card-form" onsubmit="return confirm('ติดตั้งรุ่นนี้? ระบบจะหยุดชั่วคราวเพื่อสำรองข้อมูลและเริ่มใหม่');">
 <input type="hidden" name="settings_token" value="<%= restoreToken %>"><input type="hidden" name="stage_id" value="<%= staged.id %>">
 <h3>พร้อมติดตั้ง <%= staged.version %></h3><p style="white-space:pre-wrap"><%= staged.notes %></p>

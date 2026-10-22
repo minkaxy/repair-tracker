@@ -21,7 +21,7 @@
     <input type="hidden" name="settings_token" value="<%= restoreToken %>" />
     <h3 class="intake-heading"><span>01</span> ข้อมูลลูกค้า</h3>
     <div <%= form.is_walk_in === '1' ? 'hidden' : '' %>><label>เลือกข้อมูลติดต่อ<select name="contact_source" id="contact_source"><option value="manual" <%= form.contact_source!=='saved'?'selected':'' %>>กรอกเองสำหรับงานนี้</option><option value="saved" <%= form.contact_source==='saved'?'selected':'' %> <%= personalDefaults.address && personalDefaults.first_name && personalDefaults.last_name && personalDefaults.phone?'':'disabled' %>>ใช้ข้อมูลจากหน้าตั้งค่า</option></select></label>
-    <p class="hint"><a href="/profile#contact" target="_blank" rel="noopener">ตั้งค่าข้อมูลติดต่อเริ่มต้น</a> หลังบันทึกให้รีเฟรชหน้านี้ก่อนเริ่มกรอกงาน</p></div>
+    <p class="hint contact-default-hint"><a href="/profile#contact" target="_blank" rel="noopener">ตั้งค่าข้อมูลติดต่อเริ่มต้น</a> หลังบันทึกให้รีเฟรชหน้านี้ก่อนเริ่มกรอกงาน</p></div>
     <div class="grid-2">
       <label>ชื่อ
         <input type="text" name="first_name" value="<%= form.first_name || '' %>" required />

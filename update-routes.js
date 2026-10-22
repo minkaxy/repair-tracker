@@ -1,5 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const core=require('./update-core');
+const multer=require('multer');
 function install(app,requireAdmin,{db,getSetting,setSetting}){
  const root=__dirname,dir=path.join(root,'data','updates');fs.mkdirSync(dir,{recursive:true});
  const current=()=>JSON.parse(fs.readFileSync(path.join(root,'app-version.json'))).version;
@@ -18,6 +19,24 @@ function install(app,requireAdmin,{db,getSetting,setSetting}){
    const id=crypto.randomBytes(16).toString('hex');core.atomic(path.join(dir,'staged.zip'),archive);
    staged={...m,id,count:files.size,bytes:archive.length};
   }catch(e){res.locals.unused=null;busy=false;return render(res,e.message);}busy=false;render(res);
+ });
+ const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:64*1024*1024,files:1,fields:1,fieldSize:1024}}).single('update_zip');
+ app.post('/admin/update/upload',requireAdmin,(req,res)=>{
+  if(busy)return render(res,'กำลังดำเนินการ กรุณารอ');
+  // Check the token before parsing a potentially large multipart upload.
+  if(!req.session.restoreToken || req.query.token!==req.session.restoreToken)return res.status(403).send('กรุณารีเฟรชหน้าแล้วลองใหม่');
+  busy=true;staged=null;
+  upload(req,res,err=>{
+   try{
+    if(err)throw Error(err.code==='LIMIT_FILE_SIZE'?'ไฟล์ ZIP ต้องไม่เกิน 64 MB':'อัปโหลดไม่สำเร็จ: '+err.message);
+    if(!req.file || !/\.zip$/i.test(req.file.originalname))throw Error('กรุณาเลือกไฟล์ ZIP อัปเดต');
+    const archive=req.file.buffer,m=core.uploadedManifest(archive,root);
+    if(!core.newer(m.version,current()))throw Error('รุ่นที่อัปโหลดต้องใหม่กว่าเวอร์ชันปัจจุบัน');
+    core.atomic(path.join(dir,'staged.zip'),archive);
+    staged={...m,id:crypto.randomBytes(16).toString('hex'),count:core.unzip(archive).size,bytes:archive.length};
+   }catch(e){busy=false;return render(res,e.message);}
+   busy=false;render(res);
+  });
  });
  app.post('/admin/update/install',requireAdmin,csrf,(req,res)=>{
   try{

@@ -59,10 +59,19 @@ test('queue, social channels, payment/tracking lifecycle and legacy migration', 
     let settings=await request('/admin/columns');
     assert.equal(settings.res.status,200);
     const csrf=settings.text.match(/name="csrf" value="([a-f0-9]+)"/)[1];
-    const updatePage=await request('/admin/update');assert.equal(updatePage.res.status,200);assert.ok(updatePage.text.includes('1.1.1'));
+    const updatePage=await request('/admin/update');assert.equal(updatePage.res.status,200);assert.ok(updatePage.text.includes('1.1.2'));
     assert.equal((await request('/admin/update/source',{source:'https://example.com/update.json'})).res.status,403);
     assert.equal((await request('/admin/update/source',{source:'https://example.com/update.json',settings_token:csrf})).res.status,200);
     assert.equal(db.prepare("SELECT value FROM site_settings WHERE key='update_source'").get().value,'https://example.com/update.json');
+    const core=require(path.join(dir,'update-core'));
+    for(const name of ['package.json','package-lock.json'])fs.copyFileSync(path.join(root,name),path.join(dir,name));
+    const uploadFiles=new Map(['server.js','db.js','launcher.js','update-core.js','update-routes.js','package.json','package-lock.json'].map(n=>[n,fs.readFileSync(path.join(root,n))]));
+    uploadFiles.set('app-version.json',Buffer.from('{"version":"1.1.3"}'));
+    uploadFiles.set('release.json',Buffer.from(JSON.stringify({app:'repair-tracker',version:'1.1.3',files:Object.fromEntries([...uploadFiles].map(([n,b])=>[n,core.hash(b)]))})));
+    async function uploadZip(token,bytes){const form=new FormData();form.set('update_zip',new Blob([bytes]),'update.zip');const r=await fetch('http://127.0.0.1:31987/admin/update/upload?token='+token,{method:'POST',headers:{cookie},body:form});return {status:r.status,text:await r.text()};}
+    assert.equal((await uploadZip('bad',core.zip(uploadFiles))).status,403);
+    assert.ok((await uploadZip(csrf,Buffer.from('invalid'))).text.includes('ZIP ไม่ถูกต้อง'));
+    assert.ok((await uploadZip(csrf,core.zip(uploadFiles))).text.includes('พร้อมติดตั้ง 1.1.3'));
     const installWithoutManager=await request('/admin/update/install',{settings_token:csrf});assert.ok(installWithoutManager.text.includes('ต้องเริ่มโปรแกรมด้วย'));
 
     // Receipt controls and endpoints require explicit staff authorization, refreshed per request.
@@ -82,7 +91,7 @@ test('queue, social channels, payment/tracking lifecycle and legacy migration', 
     let page=await request('/repair/22/payment');
     assert.ok(!page.text.includes('/payment/receive'));
     assert.ok(!(await request('/repair/22/report')).text.includes('/report/mark-paid'));
-    for(const route of ['payment/receive','payment/confirm','payment/reject','report/mark-paid']) assert.equal((await request('/repair/22/'+route,{})).res.status,403);
+    for(const route of ['payment/claim','payment/receive','payment/confirm','payment/reject','report/mark-paid']) assert.equal((await request('/repair/22/'+route,{})).res.status,403);
     assert.equal((await request('/admin/users/'+staffId+'/payment-permission',{can_receive_payment:'1'})).res.status,403);
     // Use the existing admin session to grant permission while staff remains logged in.
     cookie=adminCookie;
@@ -152,6 +161,17 @@ test('queue, social channels, payment/tracking lifecycle and legacy migration', 
     assert.equal((await request('/repair/22/payment/confirm',{settings_token:staffToken})).res.status,403);
     assert.ok(!(await request('/repair/22/report')).text.includes('/report/mark-paid'));
     cookie=adminCookie;
+    assert.equal((await request('/repair/21/payment/claim',{claim_note:'Warranty'})).res.status,403);
+    assert.equal((await request('/repair/21/payment/claim',{settings_token:csrf,claim_note:''})).res.status,400);
+    assert.equal((await request('/repair/21/payment/claim',{settings_token:csrf,claim_note:'Warranty repair'})).res.status,302);
+    assert.equal(row(21).payment_status,'claimed');assert.equal(row(21).repair_fee,0);assert.equal(row(21).status,'completed');assert.equal(row(21).claim_recorded_by,1);assert.equal(row(21).payment_confirmed_at,null);
+    assert.ok((await request('/repair/21/payment')).text.includes('Warranty repair'));
+    await request('/repair/21/payment/receive',{settings_token:csrf,received_amount:'100'});
+    assert.equal(row(21).payment_status,'claimed');assert.equal(row(21).repair_fee,0);
+    assert.equal((await request('/repair/21/payment/reject',{settings_token:csrf})).res.status,400);
+    await request('/repair/21/payment/tracking',{tracking_no:'CLAIM-TRACK'});assert.equal(row(21).status,'completed');
+    await request('/repair/21/payment/tracking',{tracking_no:''});assert.equal(row(21).status,'completed');
+    db.prepare("UPDATE repairs SET payment_status='unpaid',payment_closes_job=0,status='received',repair_fee=100,claim_note=NULL,claim_recorded_at=NULL,claim_recorded_by=NULL WHERE id=21").run();
     db.prepare('UPDATE repairs SET repair_fee=NULL WHERE id=23').run();
     assert.equal((await request('/repair/23/payment/receive',{settings_token:csrf,received_amount:'123',tracking_no:'OPTIONAL-23',carrier:'Flash Express'})).res.status,302);
     assert.equal(row(23).status,'completed');assert.equal(row(23).tracking_no,'OPTIONAL-23');assert.equal(row(23).payment_confirmed_by,1);
