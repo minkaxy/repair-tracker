@@ -163,7 +163,7 @@
     <div class="photo-gallery">
       <% returnDropoffPhotos.forEach(p => { %>
         <% var isPdf = p.filename.toLowerCase().endsWith('.pdf'); %>
-        <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+        <a href="/uploads/<%= p.filename %>" <% if (isPdf) { %>target="_blank" rel="noopener"<% } %>>
           <% if (isPdf) { %><div class="photo-thumb pdf-thumb">📄 PDF</div><% } else { %>
             <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="ใบปะหน้าที่ลูกค้าแนบมา" />
           <% } %>
@@ -176,7 +176,7 @@
     <h3 class="section-title">ภาพใบปะหน้า (Drop Off - ขาส่งกลับ)</h3>
     <div class="photo-gallery">
       <% dropoffPhotos.forEach(p => { %>
-        <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+        <a href="/uploads/<%= p.filename %>">
           <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="ภาพใบปะหน้า Drop Off" />
         </a>
       <% }) %>
@@ -187,14 +187,39 @@
     <h3 class="section-title">รูปภาพสินค้า</h3>
     <div class="photo-gallery">
       <% photos.forEach(p => { %>
-        <a href="/uploads/<%= p.filename %>" target="_blank" rel="noopener">
+        <a href="/uploads/<%= p.filename %>">
           <img src="/uploads/<%= p.filename %>" class="photo-thumb" alt="รูปสินค้าที่ส่งซ่อม" />
         </a>
       <% }) %>
     </div>
   <% } %>
 
-  <p class="back-link"><a href="/dashboard">&larr; กลับไปที่รายการทั้งหมด</a></p>
+  <p class="back-link"><a href="<%= queueHref %>">&larr; กลับไปที่รายการทั้งหมด</a></p>
 </section>
 
+<dialog id="photo-viewer" aria-label="ภาพขยาย">
+  <form method="dialog"><button class="btn btn-outline" autofocus>× ปิดรูป</button></form>
+  <img alt="" />
+</dialog>
+<script>
+  (() => {
+    const viewer = document.getElementById('photo-viewer');
+    if (!viewer.showModal) return;
+    const image = viewer.querySelector('img');
+    document.querySelectorAll('.photo-gallery a img.photo-thumb').forEach(thumb => {
+      const link = thumb.closest('a');
+      link.setAttribute('aria-haspopup', 'dialog');
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        image.alt = thumb.alt;
+        image.src = link.href;
+        viewer.showModal();
+      });
+    });
+    viewer.addEventListener('click', event => {
+      if (event.target === viewer) viewer.close();
+    });
+    viewer.addEventListener('close', () => image.removeAttribute('src'));
+  })();
+</script>
 <%- include('partials/footer') %>

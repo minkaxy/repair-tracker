@@ -219,6 +219,29 @@ select option {
 
 .section-title { margin: 24px 0 12px; font-size: 1.1rem; }
 
+html:has(#photo-viewer[open]) { overflow: hidden; }
+#photo-viewer {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  width: 96vw;
+  max-width: 96vw;
+  max-height: 96vh;
+  max-height: 96dvh;
+}
+#photo-viewer::backdrop { background: rgba(5, 10, 20, .88); }
+#photo-viewer form { text-align: right; margin: 0 0 8px; }
+#photo-viewer button { background: white; color: #172235; min-height: 44px; }
+#photo-viewer img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  max-height: calc(96vh - 64px);
+  max-height: calc(96dvh - 64px);
+  object-fit: contain;
+}
+.photo-gallery a[aria-haspopup="dialog"] { cursor: zoom-in; }
 .photo-gallery {
   display: flex;
   flex-wrap: wrap;
