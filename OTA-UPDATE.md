@@ -1,3 +1,9 @@
+## GitHub Private (ตั้งแต่ 1.1.4)
+ติดตั้ง 1.1.4 ผ่าน Public หรืออัปโหลด ZIP ก่อนเปลี่ยนเป็น Private ใช้ Source แบบ https://github.com/OWNER/REPO/releases/latest/download/update.json
+สร้าง Fine-grained personal access token ใน GitHub จำกัดเฉพาะ repository นี้ ให้ Contents: Read-only และกำหนดวันหมดอายุ ใส่ผ่านหน้า Admin → อัปเดตระบบ → GitHub Private บน HTTPS แล้วบันทึก
+ระบบใช้ GitHub API อ่าน Latest Release และดาวน์โหลดเฉพาะไฟล์แนบใน Release นั้น เก็บ Token เป็นไฟล์ข้อความ data/updates/github-token.json (0600 บน Linux) จำกัดสิทธิ์โฟลเดอร์ data และสำเนาสำรองให้เฉพาะบัญชีที่รันระบบ
+เมื่อต้องการเลิกใช้ ให้เลือกลบ Token บันทึก แล้วเพิกถอนบน GitHub หาก Token หมดอายุ ให้สร้างใหม่แล้วกรอกแทนของเดิม
+
 # อัปเดตผ่านอินเทอร์เน็ต (OTA)
 
 รุ่นเริ่มต้นสำหรับ OTA: 1.1.0 ดูเวอร์ชันที่ app-version.json (แยกจากเวอร์ชัน npm)

@@ -1,0 +1,35 @@
+name: Publish Repair Tracker OTA
+on:
+  push:
+    branches: [main]
+    paths: [app-version.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: repair-ota
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check and build versioned assets
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./app-version.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          node --test tests/github-update.test.js
+          node --test --test-name-pattern="OTA ZIP validation" tests/update.test.js
+          node scripts/build-update.js "$version" "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/repair-tracker-$version.zip"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish both files together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="data/releases/$VERSION"
+          gh release create "v$VERSION" "$dir/repair-tracker-$VERSION.zip" "$dir/update.json" --target "$GITHUB_SHA" --title "Repair Tracker v$VERSION" --generate-notes

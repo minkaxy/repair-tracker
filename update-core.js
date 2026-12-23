@@ -48,12 +48,19 @@ function zip(files) {
 }
 function publicIp(ip){if(net.isIP(ip)===4){const a=ip.split('.').map(Number);return !([0,10,127].includes(a[0])||a[0]>=224||(a[0]===169&&a[1]===254)||(a[0]===172&&a[1]>=16&&a[1]<=31)||(a[0]===192&&(a[1]===168||a[1]===0))||(a[0]===100&&a[1]>=64&&a[1]<=127)||(a[0]===198&&[18,19].includes(a[1])));}return net.isIP(ip)===6&&/^[23][0-9a-f]{3}:/i.test(ip);}
 function sourceUrl(input) {const u=new URL(input);if(u.protocol!=='https:'||u.username||u.password||u.hash||u.port&&u.port!=='443')throw Error('ใช้ URL HTTPS สาธารณะ ไม่มีชื่อผู้ใช้หรือรหัสผ่านใน URL');return u;}
-function download(input,limit=MAX,redirects=0) {
+function download(input,limit=MAX,redirects=0,auth=null) {
  return new Promise((resolve,reject)=>{
   let u;try{u=sourceUrl(input);}catch(e){return reject(e);}
-  const req=https.get(u,{headers:{'User-Agent':'RepairTracker-Updater','Accept':'application/octet-stream, application/json'},lookup:(host,opts,cb)=>dns.lookup(host,{all:true},(err,list)=>{if(err)return cb(err);if(!list.length||list.some(x=>!publicIp(x.address)))return cb(Error('Source ต้องเป็น IP สาธารณะ'));if(opts.all)cb(null,list);else cb(null,list[0].address,list[0].family);})},res=>{
+  const headers={'User-Agent':'RepairTracker-Updater','Accept':'application/octet-stream, application/json'};
+  // Only the initial GitHub API request receives credentials, never a redirect.
+  if(auth){
+   if(redirects || u.origin!=='https://api.github.com')return reject(Error('Token ใช้ได้เฉพาะ GitHub API'));
+   headers.Authorization='Bearer '+auth.token;
+   headers.Accept=auth.accept;
+  }
+  const req=https.get(u,{headers,lookup:(host,opts,cb)=>dns.lookup(host,{all:true},(err,list)=>{if(err)return cb(err);if(!list.length||list.some(x=>!publicIp(x.address)))return cb(Error('Source ต้องเป็น IP สาธารณะ'));if(opts.all)cb(null,list);else cb(null,list[0].address,list[0].family);})},res=>{
    if([301,302,303,307,308].includes(res.statusCode)){res.resume();if(redirects>=5||!res.headers.location)return reject(Error('Redirect มากเกินไป'));return download(new URL(res.headers.location,u).href,limit,redirects+1).then(resolve,reject);}
-   if(res.statusCode!==200){res.resume();return reject(Error('ดาวน์โหลดไม่สำเร็จ HTTP '+res.statusCode));}
+   if(res.statusCode!==200){res.resume();return reject(Error('ดาวน์โหลดไม่สำเร็จ HTTP '+res.statusCode+(auth?' ตรวจสอบ Token, สิทธิ์ Contents: Read และ Release ล่าสุด':'')));}
    const chunks=[];let size=0;res.on('data',b=>{size+=b.length;if(size>limit)req.destroy(Error('ไฟล์ใหญ่เกินกำหนด'));else chunks.push(b);});res.on('end',()=>resolve(Buffer.concat(chunks)));res.on('error',reject);
   });
   // IP literals bypass Node lookup, so validate them explicitly too.

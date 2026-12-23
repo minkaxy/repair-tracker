@@ -9,7 +9,15 @@
 <input type="hidden" name="settings_token" value="<%= restoreToken %>">
 <h3>Source สำหรับอัปเดต</h3>
 <label>URL ของไฟล์ update.json<input type="url" name="source" value="<%= source %>" placeholder="https://github.com/OWNER/REPO/releases/latest/download/update.json" required></label>
-<p class="hint">ใช้ GitHub Releases, Google Drive หรือเว็บของคุณได้ ต้องเป็น HTTPS สาธารณะที่ดาวน์โหลด JSON ได้โดยตรง และ ZIP ต้องสร้างด้วยเครื่องมือ build-update ของระบบนี้</p>
+<p class="hint">GitHub Public หรือ HTTPS ที่ดาวน์โหลดได้โดยตรง ให้เว้นช่อง Token ว่าง</p>
+<details <%= hasToken ? 'open' : '' %>>
+<summary>GitHub Private · <%= hasToken ? 'บันทึก Token แล้ว' : 'ยังไม่ได้ตั้ง Token' %></summary>
+<p>ใช้ Source แบบ https://github.com/OWNER/REPO/releases/latest/download/update.json</p>
+<p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">สร้าง Fine-grained token บน GitHub</a> เลือกเฉพาะ repository นี้ และกำหนด Contents: Read-only</p>
+<label>GitHub Access Token<input type="password" name="github_token" autocomplete="new-password" maxlength="255" placeholder="<%= hasToken ? 'เว้นว่างเพื่อใช้ Token เดิม' : 'github_pat_…' %>"></label>
+<p class="hint">บันทึกบนเครื่องเซิร์ฟเวอร์ แยกจากฐานข้อมูล ไม่ต้องใส่ Token ใน URL</p>
+<% if(hasToken){ %><label><input type="checkbox" name="remove_token" value="1"> ลบ Token และใช้การดาวน์โหลดแบบ Public</label><% } %>
+</details>
 <p class="hint">Google Drive ต้องแชร์ให้ดาวน์โหลดได้โดยไม่ล็อกอิน หากได้หน้า Preview หรือหน้ายืนยันไวรัส ระบบจะแจ้งข้อผิดพลาดและจะไม่ติดตั้ง ใช้เฉพาะ Source ที่คุณควบคุมหรือเชื่อถือ เพราะไฟล์อัปเดตจะทำงานบนเครื่องเซิร์ฟเวอร์</p>
 <button class="btn btn-primary">บันทึก Source</button>
 </form>
