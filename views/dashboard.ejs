@@ -34,9 +34,10 @@
           </tr>
         </thead>
         <tbody>
-          <% repairs.forEach(r => { %>
+          <% repairs.forEach(r => {
+            const detailHref = `/repair/${r.id}?page=${page}&page_size=${pageSize}`; %>
             <tr>
-              <% if (columnVisible('queue', 'ticket') || !isTeam) { %><td><a class="ticket-no" href="/repair/<%= r.id %>"><%= r.ticket_no %></a></td><% } %>
+              <% if (columnVisible('queue', 'ticket') || !isTeam) { %><td><a class="ticket-no" href="<%= detailHref %>"><%= r.ticket_no %></a></td><% } %>
               <% if (columnVisible('queue', 'customer') || !isTeam) { %><td><%= r.first_name %> <%= r.last_name %></td><% } %>
               <% if (columnVisible('queue', 'social') || !isTeam) { %><td><%= socialSummary(r) %></td><% } %>
               <% if (columnVisible('queue', 'issue') || !isTeam) { %><td class="queue-issue"><div class="issue-preview"><%= r.issue %></div></td><% } %>
@@ -96,7 +97,7 @@
                 <% } %>
               </td><% } %>
               <% if (columnVisible('queue', 'created') || !isTeam) { %><td><%= r.created_at %></td><% } %>
-              <% if (columnVisible('queue', 'actions') || !isTeam) { %><td><a href="/repair/<%= r.id %>">ดูรายละเอียด</a></td><% } %>
+              <% if (columnVisible('queue', 'actions') || !isTeam) { %><td><a href="<%= detailHref %>">ดูรายละเอียด</a></td><% } %>
             </tr>
           <% }) %>
         </tbody>

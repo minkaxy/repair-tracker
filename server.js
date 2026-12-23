@@ -1040,7 +1040,14 @@ app.get('/repair/:id', requireLogin, (req, res) => {
   const dropoffPhotos = getPhotos(repair.id, 'dropoff_label');
   const returnDropoffPhotos = getPhotos(repair.id, 'return_dropoff_label');
   const assignee = getUserById(repair.assigned_to);
+  const queuePage = Number(req.query.page);
+  const queueSize = Number(req.query.page_size);
+  const queueHref = Number.isSafeInteger(queuePage) && queuePage > 0 &&
+    Number.isInteger(queueSize) && queueSize >= 1 && queueSize <= 100
+    ? `/dashboard?page=${queuePage}&page_size=${queueSize}`
+    : '/dashboard';
   res.render('repair_detail', {
+    queueHref,
     repair, STATUS_LABELS, WORK_STATUS_LABELS, WORK_RESULT_LABELS, APPROVAL_STATUS_LABELS, PAYMENT_STATUS_LABELS,
     TRACKING_STATUS_LABELS, TRACKING_STATUS_BADGE_GROUP,
     isAdmin, isTeam: isTeamMember(req.session.user), canManage, isOwner, assignee, photos, dropoffPhotos, returnDropoffPhotos, formatWorkStatus,
