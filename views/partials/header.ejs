@@ -33,7 +33,7 @@
     <nav>
       <a href="/track">ติดตามสถานะ (Tracking)</a>
       <% if (currentUser) { %>
-        <a href="<%= typeof queueHref === 'string' ? queueHref : '/dashboard' %>"><%= (currentUser.role === 'staff' || currentUser.role === 'admin') ? 'คิวงาน' : 'รายการของฉัน' %></a>
+        <a href="/dashboard"><%= (currentUser.role === 'staff' || currentUser.role === 'admin') ? 'คิวงาน' : 'รายการของฉัน' %></a>
         <% if (currentUser.role === 'staff' || currentUser.role === 'admin') { %>
           <a href="/reports">รายงาน</a>
         <% } %>
